@@ -29,6 +29,8 @@ read_globals = {
     "C_LossOfControl",
     "C_Timer",
     "CreateFrame",
+    "GameFontHighlightSmall",
+    "GameFontNormalLarge",
     "GameTooltip",
     "GetCursorPosition",
     "GetNumGroupMembers",
