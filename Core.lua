@@ -3,31 +3,87 @@ NS.ADDON_NAME = ADDON_NAME
 
 local ADDON_ICON = "Interface\\Icons\\Ability_Warrior_BattleShout"
 
--- Shared de-duplication registry between Debuff Announcer and Loss of Control Announcer
+-- Shared de-duplication registry between Debuff Announcer and Loss of Control Announcer.
+-- Keep entries long enough for queued debuffs to detect an announcement made
+-- by the other module while they were waiting for their category cooldown.
 local recentSpellAlerts = {}
+local SPELL_ALERT_RETENTION = 30
+
+local function GetSpellAlertKeys(spellID, spellName)
+    local idKey
+    local nameKey
+
+    if spellID and not issecretvalue(spellID) then
+        idKey = "id:" .. tostring(spellID)
+    end
+    if spellName and not issecretvalue(spellName) and spellName ~= "" then
+        nameKey = "name:" .. tostring(spellName)
+    end
+
+    return idKey, nameKey
+end
+
+local function CleanupRecentSpellAlerts(now)
+    for key, timestamp in pairs(recentSpellAlerts) do
+        if (now - timestamp) > SPELL_ALERT_RETENTION then
+            recentSpellAlerts[key] = nil
+        end
+    end
+end
 
 function NS.MarkSpellAnnounced(spellID, spellName)
     local now = GetTime()
-    if spellID and not issecretvalue(spellID) then
-        recentSpellAlerts["id:" .. tostring(spellID)] = now
+    CleanupRecentSpellAlerts(now)
+
+    local idKey, nameKey = GetSpellAlertKeys(spellID, spellName)
+    if idKey then
+        recentSpellAlerts[idKey] = now
     end
-    if spellName and not issecretvalue(spellName) and spellName ~= "" then
-        recentSpellAlerts["name:" .. tostring(spellName)] = now
+    if nameKey then
+        recentSpellAlerts[nameKey] = now
     end
 end
 
 function NS.WasSpellRecentlyAnnounced(spellID, spellName, window)
     local now = GetTime()
     window = window or 3.0
-    if spellID and not issecretvalue(spellID) then
-        local t = recentSpellAlerts["id:" .. tostring(spellID)]
-        if t and (now - t) < window then return true end
+    CleanupRecentSpellAlerts(now)
+
+    local idKey, nameKey = GetSpellAlertKeys(spellID, spellName)
+    local idTime = idKey and recentSpellAlerts[idKey]
+    local nameTime = nameKey and recentSpellAlerts[nameKey]
+
+    return (idTime and (now - idTime) < window)
+        or (nameTime and (now - nameTime) < window)
+        or false
+end
+
+-- Detect an announcement made after an event entered the pending queue.
+function NS.WasSpellAnnouncedSince(spellID, spellName, sinceTime)
+    if not sinceTime then
+        return false
     end
-    if spellName and not issecretvalue(spellName) and spellName ~= "" then
-        local t = recentSpellAlerts["name:" .. tostring(spellName)]
-        if t and (now - t) < window then return true end
+
+    local now = GetTime()
+    CleanupRecentSpellAlerts(now)
+
+    local idKey, nameKey = GetSpellAlertKeys(spellID, spellName)
+    local idTime = idKey and recentSpellAlerts[idKey]
+    local nameTime = nameKey and recentSpellAlerts[nameKey]
+
+    return (idTime and idTime >= sinceTime)
+        or (nameTime and nameTime >= sinceTime)
+        or false
+end
+
+-- Atomically check and record a spell immediately before an announcement.
+function NS.TryClaimSpellAlert(spellID, spellName, window)
+    if NS.WasSpellRecentlyAnnounced(spellID, spellName, window) then
+        return false
     end
-    return false
+
+    NS.MarkSpellAnnounced(spellID, spellName)
+    return true
 end
 
 NS.CHANNEL_ORDER = { "AUTO", "PARTY", "RAID", "INSTANCE", "SAY", "YELL", "SELF" }
