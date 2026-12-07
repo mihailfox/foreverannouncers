@@ -10,6 +10,7 @@ globals = {
     "SLASH_FOREVERBUFF1",
     "SLASH_FOREVERDEBUFF1",
     "SLASH_FOREVERLOC1",
+    "SlashCmdList",
 }
 
 -- WoW client API globals referenced by the addon.
@@ -32,7 +33,6 @@ read_globals = {
     "LE_PARTY_CATEGORY_INSTANCE",
     "Minimap",
     "Settings",
-    "SlashCmdList",
     "UIParent",
     "UnitClass",
     "UnitExists",
