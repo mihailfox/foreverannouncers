@@ -258,6 +258,8 @@ function M.new(options)
         playerFrameLockdown = false,
         playerIsDead = false,
         locData = {},
+        locDataLookupCalls = 0,
+        locDataLookupIndexes = {},
         chatMessages = {},
         registeredSlashCommands = {},
         group = {
@@ -390,6 +392,15 @@ function M.new(options)
 
     setGlobal("C_LossOfControl", {
         GetActiveLossOfControlData = function(index)
+            if type(index) ~= "number"
+                or index < 0
+                or index > 4294967295
+                or index % 1 ~= 0 then
+                error("bad argument #1 to 'GetActiveLossOfControlData' (outside of expected range 0 to 4294967295)")
+            end
+
+            env.locDataLookupCalls = env.locDataLookupCalls + 1
+            table.insert(env.locDataLookupIndexes, index)
             return env.locData[index]
         end
     })

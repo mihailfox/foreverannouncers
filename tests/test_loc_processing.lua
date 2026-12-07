@@ -30,6 +30,50 @@ function TestLossOfControlProcessing:setUp()
     self.env = newLOCEnv()
 end
 
+function TestLossOfControlProcessing:test_loc_added_event_uses_numeric_effect_index_after_unit_target()
+    self.env:setLOCData(7, {
+        locType = "STUN",
+        duration = 5,
+        spellID = 9007,
+        displayText = "Indexed Stun"
+    })
+
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 7)
+
+    luaunit.assertEquals(self.env.locDataLookupCalls, 1)
+    luaunit.assertEquals(self.env.locDataLookupIndexes[1], 7)
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "Indexed Stun")
+end
+
+function TestLossOfControlProcessing:test_loc_added_event_ignores_non_player_unit_target()
+    self.env:setLOCData(1, {
+        locType = "STUN",
+        duration = 5,
+        spellID = 9008,
+        displayText = "Party Member Stun"
+    })
+
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "party1", 1)
+
+    luaunit.assertEquals(self.env.locDataLookupCalls, 0)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+end
+
+function TestLossOfControlProcessing:test_loc_added_event_ignores_non_numeric_effect_index()
+    self.env:setLOCData(1, {
+        locType = "STUN",
+        duration = 5,
+        spellID = 9009,
+        displayText = "Invalid Index Stun"
+    })
+
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", "player")
+
+    luaunit.assertEquals(self.env.locDataLookupCalls, 0)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+end
+
 function TestLossOfControlProcessing:test_magic_polymorph_uses_dispellable_template()
     self.env:setAuras({ makeAura(9001, "Polymorph", "Magic", 91) })
     self.env:setLOCData(1, {
@@ -39,7 +83,7 @@ function TestLossOfControlProcessing:test_magic_polymorph_uses_dispellable_templ
         displayText = "Polymorph"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
 
     luaunit.assertEquals(#self.env.chatMessages, 1)
     luaunit.assertStrContains(
@@ -57,7 +101,7 @@ function TestLossOfControlProcessing:test_physical_stun_uses_undispellable_templ
         displayText = "Cheap Shot"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 2)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 2)
 
     luaunit.assertEquals(#self.env.chatMessages, 1)
     luaunit.assertStrContains(
@@ -85,8 +129,8 @@ function TestLossOfControlProcessing:test_different_stuns_are_not_suppressed_by_
         displayText = "Hammer of Justice"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 2)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 2)
 
     luaunit.assertEquals(#self.env.chatMessages, 2)
 end
@@ -100,8 +144,8 @@ function TestLossOfControlProcessing:test_same_spell_is_suppressed_during_spell_
         displayText = "Repeated Stun"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
 
     luaunit.assertEquals(#self.env.chatMessages, 1)
 end
@@ -121,7 +165,7 @@ function TestLossOfControlProcessing:test_only_dispellable_rejects_unmatched_con
         displayText = "Unmatched Control"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
 
     luaunit.assertEquals(#self.env.chatMessages, 0)
 end
@@ -142,7 +186,7 @@ function TestLossOfControlProcessing:test_only_dispellable_allows_magic_debuff()
         displayText = "Magic Control"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
 
     luaunit.assertEquals(#self.env.chatMessages, 1)
     luaunit.assertStrContains(self.env.chatMessages[1].message, "[Magic]")
@@ -162,7 +206,7 @@ function TestLossOfControlProcessing:test_minimum_duration_and_disabled_categori
         spellID = 9401,
         displayText = "Short Stun"
     })
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
     luaunit.assertEquals(#self.env.chatMessages, 0)
 
     self.env.db.loc.minDuration = 0
@@ -173,7 +217,7 @@ function TestLossOfControlProcessing:test_minimum_duration_and_disabled_categori
         spellID = 9402,
         displayText = "Disabled Category"
     })
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 2)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 2)
 
     luaunit.assertEquals(#self.env.chatMessages, 0)
 end
@@ -187,7 +231,7 @@ function TestLossOfControlProcessing:test_secret_aura_restriction_reports_unknow
         displayText = "Restricted Polymorph"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
 
     luaunit.assertEquals(#self.env.chatMessages, 1)
     luaunit.assertStrContains(self.env.chatMessages[1].message, "Restricted Polymorph")
@@ -211,7 +255,7 @@ function TestLossOfControlProcessing:test_only_dispellable_skips_when_aura_statu
         displayText = "Unknown Dispel Status"
     })
 
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
     luaunit.assertEquals(#self.env.chatMessages, 0)
 end
 
@@ -244,7 +288,7 @@ function TestLossOfControlProcessing:test_debuff_module_announcement_suppresses_
         spellID = 9501,
         displayText = "Shared Spell"
     })
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 1)
 
     luaunit.assertEquals(#self.env.chatMessages, 1)
 end

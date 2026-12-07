@@ -64,7 +64,7 @@ local function makeLOC(env, index, spellID, displayText, locType, duration)
         spellID = spellID,
         displayText = displayText
     })
-    env:fire("LOSS_OF_CONTROL_ADDED", index)
+    env:fire("LOSS_OF_CONTROL_ADDED", "player", index)
 end
 
 function TestModuleIntegration.test_all_three_modules_share_one_runtime_and_preserve_event_order()

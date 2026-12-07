@@ -126,7 +126,7 @@ function TestDebuffProcessing:test_pending_debuff_is_suppressed_when_loc_announc
         spellID = 4002,
         displayText = "Polymorph"
     })
-    self.env:fire("LOSS_OF_CONTROL_ADDED", 7)
+    self.env:fire("LOSS_OF_CONTROL_ADDED", "player", 7)
     luaunit.assertEquals(#self.env.chatMessages, 2)
     luaunit.assertStrContains(self.env.chatMessages[2].message, "Polymorph")
 
