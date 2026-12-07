@@ -175,6 +175,7 @@ function M.new(options)
         playerIsDead = false,
         locData = {},
         chatMessages = {},
+        registeredSlashCommands = {},
         group = {
             home = true,
             instance = false,
@@ -198,7 +199,21 @@ function M.new(options)
     setGlobal("UIParent", newWidget())
     setGlobal("Minimap", newWidget())
     setGlobal("GameTooltip", newWidget())
-    setGlobal("SlashCmdList", {})
+    local slashCommandList = setmetatable({}, {
+        __newindex = function(list, name, handler)
+            rawset(list, name, handler)
+            local index = 1
+            while true do
+                local alias = rawget(_G, "SLASH_" .. name .. index)
+                if type(alias) ~= "string" then
+                    break
+                end
+                env.registeredSlashCommands[string.upper(alias)] = handler
+                index = index + 1
+            end
+        end
+    })
+    setGlobal("SlashCmdList", slashCommandList)
     setGlobal("LE_PARTY_CATEGORY_HOME", 1)
     setGlobal("LE_PARTY_CATEGORY_INSTANCE", 2)
     setGlobal("issecretvalue", function(value)
@@ -434,6 +449,21 @@ function M.new(options)
     end
     if options.loc then
         namespace.InitLOC()
+    end
+
+    function env:runSlashCommand(line)
+        local command, message = string.match(line or "", "^%s*(%S+)%s*(.-)%s*$")
+        if not command then
+            return false
+        end
+
+        local handler = self.registeredSlashCommands[string.upper(command)]
+        if not handler then
+            return false
+        end
+
+        handler(message)
+        return true
     end
 
     function env:fire(event, ...)
