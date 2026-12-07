@@ -64,7 +64,7 @@ function TestLossOfControlProcessing:test_physical_stun_uses_undispellable_templ
         self.env.chatMessages[1].message,
         "CC'd: Cheap Shot (6.0s) [Undispellable]"
     )
-    luaunit.assertFalse(string.find(self.env.chatMessages[1].message, "Dispel me!", 1, true))
+    luaunit.assertNil(string.find(self.env.chatMessages[1].message, "Dispel me!", 1, true))
 end
 
 function TestLossOfControlProcessing:test_different_stuns_are_not_suppressed_by_category_cooldown()
