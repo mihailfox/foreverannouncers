@@ -40,8 +40,11 @@ jobs:
           luac -v
           luarocks --version
 
-      - name: Install Luacheck
-        run: luarocks install luacheck 1.2.0
+      - name: Install test and lint dependencies
+        run: |
+          luarocks install luacheck 1.2.0
+          luarocks install luaunit
+
 
       - name: Validate Lua syntax
         shell: bash
@@ -77,6 +80,9 @@ jobs:
               -print0
           )
           luacheck --config .luacheckrc --no-color "${lua_files[@]}"
+
+      - name: Run event-processing tests
+        run: lua tests/run.lua
 
       - name: Validate TOC and build addon ZIP
         run: python3 scripts/validate_toc.py --package-output dist/ForeverAnnouncers.zip
