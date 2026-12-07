@@ -213,18 +213,27 @@ function NS.InitLOC()
             or (not issecretvalue(data.displayText) and data.displayText)
             or category
 
-        -- Skip if Debuff Announcer already announced this exact spell within the last 3 seconds
-        if NS.WasSpellRecentlyAnnounced(rawSpellID, displayText, 3.0) then
-            return
+        local cooldownKey
+        if rawSpellID then
+            cooldownKey = "id:" .. tostring(rawSpellID)
+        elseif displayText and displayText ~= "" then
+            cooldownKey = "name:" .. tostring(displayText)
+        else
+            cooldownKey = "category:" .. category
         end
 
         local now = GetTime()
-        if lastAnnounced[category] and (now - lastAnnounced[category]) < db.cooldown then
+        if lastAnnounced[cooldownKey] and (now - lastAnnounced[cooldownKey]) < db.cooldown then
             return
         end
-        lastAnnounced[category] = now
 
-        NS.MarkSpellAnnounced(rawSpellID, displayText)
+        -- Claim immediately before sending so both event handlers cannot
+        -- announce the same application.
+        if not NS.TryClaimSpellAlert(rawSpellID, displayText, 3.0) then
+            return
+        end
+
+        lastAnnounced[cooldownKey] = now
 
         if dispelType then
             NS.SendAlert(FormatLOCMessage(db.dispelTemplate, DEFAULT_DISPEL_CC_TEMPLATE, displayText, category, duration, dispelType), db.channel, false)
