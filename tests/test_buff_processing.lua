@@ -101,34 +101,38 @@ end
 
 function TestBuffProcessing.test_paladin_priority_profiles_for_all_nine_player_classes()
     local allocations = {
-        WARRIOR = { "Blessing of Kings", "Blessing of Might", "Blessing of Sanctuary" },
-        ROGUE = { "Blessing of Kings", "Blessing of Might", "Blessing of Salvation" },
-        HUNTER = { "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom" },
-        MAGE = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation" },
-        WARLOCK = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation" },
-        PRIEST = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation" },
-        DRUID = { "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom" },
-        SHAMAN = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation" },
-        PALADIN = { "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom" }
+        WARRIOR = { "Blessing of Kings", "Blessing of Might", "Blessing of Sanctuary", "Blessing of Wisdom" },
+        ROGUE = { "Blessing of Kings", "Blessing of Might", "Blessing of Salvation", "Blessing of Wisdom" },
+        HUNTER = { "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom", "Blessing of Salvation" },
+        MAGE = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation", "Blessing of Might" },
+        WARLOCK = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation", "Blessing of Might" },
+        PRIEST = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation", "Blessing of Might" },
+        DRUID = { "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom", "Blessing of Salvation" },
+        SHAMAN = { "Blessing of Kings", "Blessing of Wisdom", "Blessing of Salvation", "Blessing of Might" },
+        PALADIN = { "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom", "Blessing of Salvation" }
+    }
+    local allBlessings = {
+        "Blessing of Kings",
+        "Blessing of Might",
+        "Blessing of Wisdom",
+        "Blessing of Salvation",
+        "Blessing of Sanctuary"
     }
 
     for class, expected in pairs(allocations) do
-        local paladinCount = class == "PALADIN" and 2 or 3
+        local paladinCount = class == "PALADIN" and 3 or 4
         local env = newBuffEnv(class, paladinMembers(paladinCount))
         runForcedCheck()
 
         local actual = getRequestedBuffs(env)
-        for _, blessing in ipairs(expected) do
-            luaunit.assertTrue(actual[blessing], class .. " should allocate " .. blessing)
+        local expectedBlessings = expectedSet(expected)
+        for _, blessing in ipairs(allBlessings) do
+            luaunit.assertEquals(
+                actual[blessing] == true,
+                expectedBlessings[blessing] == true,
+                class .. " allocation mismatch for " .. blessing
+            )
         end
-        luaunit.assertEquals(actual["Blessing of Might"] == true, class == "WARRIOR"
-            or class == "ROGUE" or class == "HUNTER" or class == "DRUID" or class == "PALADIN")
-        luaunit.assertEquals(actual["Blessing of Wisdom"] == true, class == "HUNTER"
-            or class == "MAGE" or class == "WARLOCK" or class == "PRIEST"
-            or class == "DRUID" or class == "SHAMAN" or class == "PALADIN")
-        luaunit.assertEquals(actual["Blessing of Salvation"] == true, class == "ROGUE"
-            or class == "MAGE" or class == "WARLOCK" or class == "PRIEST" or class == "SHAMAN")
-        luaunit.assertEquals(actual["Blessing of Sanctuary"] == true, class == "WARRIOR")
     end
 end
 
@@ -230,7 +234,10 @@ function TestBuffProcessing.test_alternative_buff_names_satisfy_all_buff_entries
 end
 
 function TestBuffProcessing.test_automatic_requests_obey_thirty_second_cooldown()
-    local env = newBuffEnv("MAGE", {}, nil, 0.5)
+    local env = newBuffEnv("MAGE", {
+        { class = "PRIEST" },
+        { class = "DRUID" }
+    }, nil, 0.5)
 
     runAutomaticCheck(env)
     luaunit.assertEquals(#env.chatMessages, 1)
@@ -261,7 +268,10 @@ function TestBuffProcessing.test_combat_and_dead_player_restrictions_block_autom
 end
 
 function TestBuffProcessing.test_forced_check_bypasses_the_request_cooldown()
-    local env = newBuffEnv("MAGE", {}, nil, 0.5)
+    local env = newBuffEnv("MAGE", {
+        { class = "PRIEST" },
+        { class = "DRUID" }
+    }, nil, 0.5)
 
     runAutomaticCheck(env)
     luaunit.assertEquals(#env.chatMessages, 1)
