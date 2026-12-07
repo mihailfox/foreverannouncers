@@ -8,5 +8,6 @@ require("test_core_spell_alerts")
 require("test_debuff_processing")
 require("test_buff_processing")
 require("test_loc_processing")
+require("test_module_integration")
 
 os.exit(require("luaunit").LuaUnit.run())
