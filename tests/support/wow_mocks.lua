@@ -165,13 +165,18 @@ function M.new(options)
         nextCategoryId = 0,
         auras = {},
         auraDataRestricted = false,
+        playerClass = options.playerClass or "MAGE",
+        playerInCombat = false,
+        playerIsDead = false,
         locData = {},
         chatMessages = {},
         group = {
             home = true,
             instance = false,
             raid = false,
-            inInstance = false
+            inInstance = false,
+            members = options.groupMembers or {},
+            raidMembers = options.raidMembers or {}
         }
     }
 
@@ -295,32 +300,61 @@ function M.new(options)
         return env.group.inInstance
     end)
 
-    setGlobal("UnitClass", function()
-        return "Mage", "MAGE"
+    local function getUnitInfo(unit)
+        if unit == "player" then
+            return { class = env.playerClass, connected = true, exists = true, isPlayer = true }
+        end
+
+        local prefix, index = string.match(unit or "", "^(%a+)(%d+)$")
+        index = tonumber(index)
+        if prefix == "party" then
+            return env.group.members[index]
+        elseif prefix == "raid" then
+            return env.group.raidMembers[index]
+        end
+        return nil
+    end
+
+    setGlobal("UnitClass", function(unit)
+        local info = getUnitInfo(unit)
+        local class = info and info.class
+        return class, class
     end)
 
     setGlobal("GetNumGroupMembers", function()
+        if env.group.raid then
+            return #env.group.raidMembers
+        end
+        if (env.group.home or env.group.instance) and #env.group.members > 0 then
+            return #env.group.members + 1
+        end
         return 0
     end)
 
-    setGlobal("UnitExists", function()
-        return false
+    setGlobal("UnitExists", function(unit)
+        local info = getUnitInfo(unit)
+        return info ~= nil and info.exists ~= false
     end)
 
-    setGlobal("UnitIsConnected", function()
-        return true
+    setGlobal("UnitIsConnected", function(unit)
+        local info = getUnitInfo(unit)
+        return info ~= nil and info.connected ~= false
     end)
 
     setGlobal("UnitIsUnit", function(unitA, unitB)
-        return unitA == unitB
+        if unitA == unitB then
+            return true
+        end
+        local info = getUnitInfo(unitA)
+        return info ~= nil and info.isPlayer == true and unitB == "player"
     end)
 
-    setGlobal("UnitIsDeadOrGhost", function()
-        return false
+    setGlobal("UnitIsDeadOrGhost", function(unit)
+        return unit == "player" and env.playerIsDead
     end)
 
     setGlobal("InCombatLockdown", function()
-        return false
+        return env.playerInCombat
     end)
 
     setGlobal("GetCursorPosition", function()
@@ -439,6 +473,29 @@ function M.new(options)
 
     function env:setGroupAvailable(available)
         self.group.home = available
+    end
+
+    function env:setPlayerClass(class)
+        self.playerClass = class
+    end
+
+    function env:setGroupMembers(members)
+        self.group.members = members or {}
+        self.group.home = #self.group.members > 0
+        self.group.instance = false
+        self.group.raid = false
+    end
+
+    function env:setRaidMembers(members)
+        self.group.raidMembers = members or {}
+        self.group.raid = #self.group.raidMembers > 0
+        self.group.home = false
+        self.group.instance = false
+    end
+
+    function env:setPlayerState(inCombat, isDead)
+        self.playerInCombat = inCombat == true
+        self.playerIsDead = isDead == true
     end
 
     return env
