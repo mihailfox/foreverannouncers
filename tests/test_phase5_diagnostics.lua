@@ -96,6 +96,7 @@ function TestPhase5Diagnostics.test_frame_lockdown_and_unit_combat_are_recorded_
 
     local snapshot = env.phase5Namespace.GetSnapshot("ASSERTION")
     luaunit.assertEquals(snapshot.frameLockdown, "false")
+    luaunit.assertEquals(snapshot.restrictedFrameLockdown, "false")
     luaunit.assertEquals(snapshot.playerCombat, "true")
 end
 
