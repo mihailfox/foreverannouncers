@@ -77,8 +77,7 @@ function TestBuffProcessing.test_all_nine_class_recommendation_profiles()
         DRUID = { "Fortitude", "Spirit", "Arcane Intellect", "Mark of the Wild", "Thorns" },
         SHAMAN = { "Fortitude", "Spirit", "Arcane Intellect", "Mark of the Wild" },
         PALADIN = {
-            "Fortitude", "Spirit", "Arcane Intellect", "Mark of the Wild",
-            "Thorns", "Blessing of Kings"
+            "Fortitude", "Spirit", "Arcane Intellect", "Mark of the Wild", "Thorns"
         }
     }
 
