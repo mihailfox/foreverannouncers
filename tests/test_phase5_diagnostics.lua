@@ -18,6 +18,16 @@ local function findRecord(records, label)
     return nil
 end
 
+function TestPhase5Diagnostics.test_slash_alias_registers_and_dispatches_status_and_report()
+    local env = newDiagnosticEnv()
+
+    luaunit.assertNotNil(env.registeredSlashCommands["/FA5"])
+    luaunit.assertEquals(env.registeredSlashCommands["/FA5"], SlashCmdList["FA5"])
+    luaunit.assertTrue(env:runSlashCommand("/fa5 status"))
+    luaunit.assertTrue(env:runSlashCommand("/fa5 report"))
+    luaunit.assertFalse(env:runSlashCommand("/fa5x status"))
+end
+
 function TestPhase5Diagnostics.test_restricted_aura_scan_is_skipped_before_for_each_aura()
     local env = newDiagnosticEnv()
     env:setAuraDataRestricted(true)
