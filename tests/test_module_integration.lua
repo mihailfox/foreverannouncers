@@ -34,7 +34,7 @@ local function newIntegratedEnv(overrides)
             template = "Debuff: {spell} [{type}]"
         },
         buffDB = {
-            enabled = overrides.buffEnabled ~= false,
+            enabled = overrides.buffEnabled == true,
             minDuration = overrides.buffDelay == nil and 1 or overrides.buffDelay,
             channel = "PARTY",
             template = "Missing buffs: {buffs}"
@@ -68,7 +68,7 @@ local function makeLOC(env, index, spellID, displayText, locType, duration)
 end
 
 function TestModuleIntegration.test_all_three_modules_share_one_runtime_and_preserve_event_order()
-    local env = newIntegratedEnv()
+    local env = newIntegratedEnv({ buffEnabled = true })
     local polymorph = makeAura(11001, "Polymorph", "Magic", 201)
 
     env:fire("GROUP_ROSTER_UPDATE")
@@ -195,7 +195,7 @@ function TestModuleIntegration.test_distinct_loc_spells_in_same_category_are_not
 end
 
 function TestModuleIntegration.test_buff_request_does_not_claim_or_suppress_debuff_spell_alert()
-    local env = newIntegratedEnv()
+    local env = newIntegratedEnv({ buffEnabled = true })
 
     env:fire("GROUP_ROSTER_UPDATE")
     env:advance(1)
