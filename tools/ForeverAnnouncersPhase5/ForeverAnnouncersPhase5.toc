@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: Forever Announcers - Phase 5 Diagnostics
+## Notes: In-game compatibility probe for aura restrictions, combat lockdown, and event timing.
+## Version: 1.0.0
+Phase5Diagnostics.lua
