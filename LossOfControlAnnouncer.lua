@@ -202,7 +202,22 @@ function NS.InitLOC()
         local duration = (not issecretvalue(data.duration) and data.duration) or 0
         if duration > 0 and duration < db.minDuration then return end
 
-        local _, dispelType, matchedName, matchedSpellID = GetMatchingDebuffInfo(data.spellID, data.displayText)
+        local dispelType
+        local matchedName
+        local matchedSpellID
+        if NS.AreAurasRestricted() then
+            -- The control event is still usable, but its matching player aura
+            -- cannot be inspected. Do not claim it is undispellable or dispellable.
+            if db.onlyDispellable then
+                return
+            end
+            dispelType = "Unknown"
+        else
+            local _, auraDispelType, auraName, auraSpellID = GetMatchingDebuffInfo(data.spellID, data.displayText)
+            dispelType = auraDispelType
+            matchedName = auraName
+            matchedSpellID = auraSpellID
+        end
 
         if db.onlyDispellable and not dispelType then
             return
@@ -235,10 +250,12 @@ function NS.InitLOC()
 
         lastAnnounced[cooldownKey] = now
 
-        if dispelType then
+        if dispelType and dispelType ~= "Unknown" then
             NS.SendAlert(FormatLOCMessage(db.dispelTemplate, DEFAULT_DISPEL_CC_TEMPLATE, displayText, category, duration, dispelType), db.channel, false)
         else
-            NS.SendAlert(FormatLOCMessage(db.template, DEFAULT_CC_TEMPLATE, displayText, category, duration, nil), db.channel, false)
+            -- Unknown is deliberately not treated as either dispellable or
+            -- undispellable; avoid issuing an incorrect "Dispel me!" request.
+            NS.SendAlert(FormatLOCMessage(db.template, DEFAULT_CC_TEMPLATE, displayText, category, duration, dispelType), db.channel, false)
         end
     end)
 

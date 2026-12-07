@@ -164,6 +164,7 @@ function M.new(options)
         nextTimerId = 0,
         nextCategoryId = 0,
         auras = {},
+        auraDataRestricted = false,
         locData = {},
         chatMessages = {},
         group = {
@@ -211,6 +212,9 @@ function M.new(options)
 
     setGlobal("AuraUtil", {
         ForEachAura = function(unit, filter, maxCount, callback)
+            if env.auraDataRestricted then
+                error("GetAuraSlots(): Auras cannot be accessed when secret while tainted by 'ForeverAnnouncers'")
+            end
             if unit ~= "player" then
                 return
             end
@@ -229,6 +233,12 @@ function M.new(options)
                     end
                 end
             end
+        end
+    })
+
+    setGlobal("C_Secrets", {
+        ShouldAurasBeSecret = function()
+            return env.auraDataRestricted
         end
     })
 
@@ -328,6 +338,9 @@ function M.new(options)
     if options.debuffs then
         loadAddonFile("DebuffAnnouncer.lua", addonName, namespace)
     end
+    if options.buffs then
+        loadAddonFile("BuffAnnouncer.lua", addonName, namespace)
+    end
     if options.loc then
         loadAddonFile("LossOfControlAnnouncer.lua", addonName, namespace)
     end
@@ -335,6 +348,7 @@ function M.new(options)
     env.NS = namespace
     env.db = {
         debuffs = options.debuffDB or {},
+        buffs = options.buffDB or {},
         loc = options.locDB or {}
     }
     namespace.db = env.db
@@ -342,6 +356,9 @@ function M.new(options)
 
     if options.debuffs then
         namespace.InitDebuffs()
+    end
+    if options.buffs then
+        namespace.InitBuffs()
     end
     if options.loc then
         namespace.InitLOC()
@@ -365,6 +382,10 @@ function M.new(options)
 
     function env:setAuras(auras)
         self.auras = auras or {}
+    end
+
+    function env:setAuraDataRestricted(restricted)
+        self.auraDataRestricted = restricted == true
     end
 
     function env:setLOCData(index, data)

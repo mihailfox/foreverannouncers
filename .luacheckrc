@@ -12,6 +12,7 @@ globals = {
     "SLASH_FOREVERLOC1",
     "SlashCmdList",
     "TestCoreSpellAlerts",
+    "TestBuffProcessing",
     "TestDebuffProcessing",
     "TestLossOfControlProcessing",
 }
@@ -20,6 +21,7 @@ globals = {
 read_globals = {
     "AuraUtil",
     "C_ChatInfo",
+    "C_Secrets",
     "C_LossOfControl",
     "C_Timer",
     "CreateFrame",

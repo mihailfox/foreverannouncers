@@ -112,6 +112,14 @@ ProcessPendingDebuffs = function(db)
         return
     end
 
+    -- Do not process queued alerts while aura visibility is restricted. The
+    -- next restriction-state event will rescan and discard auras that expired.
+    if NS.AreAurasRestricted() then
+        pendingTimerGeneration = pendingTimerGeneration + 1
+        pendingTimerDue = nil
+        return
+    end
+
     local now = GetTime()
     if not NS.CanSendToChannel(db.channel) then
         pendingTimerGeneration = pendingTimerGeneration + 1
@@ -160,6 +168,12 @@ local function ScanDebuffs(db)
         pendingDebuffs = {}
         pendingTimerGeneration = pendingTimerGeneration + 1
         pendingTimerDue = nil
+        return
+    end
+
+    -- AuraUtil.ForEachAura calls GetAuraSlots, which raises an error while
+    -- aura data is secret. Preserve state until the client allows a safe scan.
+    if NS.AreAurasRestricted() then
         return
     end
 
@@ -304,6 +318,10 @@ function NS.InitDebuffs()
     frame:RegisterUnitEvent("UNIT_AURA", "player")
     frame:RegisterEvent("GROUP_ROSTER_UPDATE")
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+    frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    if C_Secrets and C_Secrets.ShouldAurasBeSecret then
+        frame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+    end
     frame:SetScript("OnEvent", function(_self, event, unit)
         if event == "UNIT_AURA" and unit ~= "player" then
             return
