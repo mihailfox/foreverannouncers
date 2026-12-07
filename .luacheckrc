@@ -10,7 +10,7 @@ globals = {
     "SLASH_FOREVERBUFF1",
     "SLASH_FOREVERDEBUFF1",
     "SLASH_FOREVERLOC1",
-    "SLASH_FA5_1",
+    "SLASH_FA51",
     "SlashCmdList",
     "TestCoreSpellAlerts",
     "TestBuffProcessing",
