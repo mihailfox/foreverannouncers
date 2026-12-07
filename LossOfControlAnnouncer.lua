@@ -202,7 +202,22 @@ function NS.InitLOC()
         local duration = (not issecretvalue(data.duration) and data.duration) or 0
         if duration > 0 and duration < db.minDuration then return end
 
-        local _, dispelType, matchedName, matchedSpellID = GetMatchingDebuffInfo(data.spellID, data.displayText)
+        local dispelType
+        local matchedName
+        local matchedSpellID
+        if NS.AreAurasRestricted() then
+            -- The control event is still usable, but its matching player aura
+            -- cannot be inspected. Do not claim it is undispellable or dispellable.
+            if db.onlyDispellable then
+                return
+            end
+            dispelType = "Unknown"
+        else
+            local _, auraDispelType, auraName, auraSpellID = GetMatchingDebuffInfo(data.spellID, data.displayText)
+            dispelType = auraDispelType
+            matchedName = auraName
+            matchedSpellID = auraSpellID
+        end
 
         if db.onlyDispellable and not dispelType then
             return
