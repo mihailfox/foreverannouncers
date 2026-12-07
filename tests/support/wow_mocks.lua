@@ -71,7 +71,7 @@ function Widget:SetHeight(height)
     self.height = height
 end
 
-function Widget.SetPoint(_self, ...)
+function Widget.SetPoint(_self)
 end
 
 function Widget:SetAutoFocus(value)
