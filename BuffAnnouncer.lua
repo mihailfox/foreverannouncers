@@ -248,6 +248,9 @@ local function CheckAndRequestBuffs(db, force)
     if InCombatLockdown() or UnitIsDeadOrGhost("player") then
         return
     end
+    if NS.AreAurasRestricted() then
+        return
+    end
     if not NS.CanSendToChannel(db.channel) then
         return
     end
@@ -430,6 +433,9 @@ function NS.InitBuffs()
     frame:RegisterEvent("GROUP_ROSTER_UPDATE")
     frame:RegisterEvent("PLAYER_REGEN_ENABLED")
     frame:RegisterUnitEvent("UNIT_AURA", "player")
+    if C_Secrets and C_Secrets.ShouldAurasBeSecret then
+        frame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+    end
 
     local pendingTimer = false
     frame:SetScript("OnEvent", function()
