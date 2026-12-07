@@ -12,6 +12,7 @@ globals = {
     "SLASH_FOREVERLOC1",
     "SlashCmdList",
     "TestCoreSpellAlerts",
+    "TestBuffProcessing",
     "TestDebuffProcessing",
     "TestLossOfControlProcessing",
 }
