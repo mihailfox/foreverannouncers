@@ -1,0 +1,483 @@
+local ADDON_NAME, NS = ...
+NS.ADDON_NAME = ADDON_NAME
+
+local ADDON_ICON = "Interface\\Icons\\Ability_Warrior_BattleShout"
+
+-- Shared de-duplication registry between Debuff Announcer and Loss of Control Announcer
+local recentSpellAlerts = {}
+
+function NS.MarkSpellAnnounced(spellID, spellName)
+    local now = GetTime()
+    if spellID and not issecretvalue(spellID) then
+        recentSpellAlerts["id:" .. tostring(spellID)] = now
+    end
+    if spellName and not issecretvalue(spellName) and spellName ~= "" then
+        recentSpellAlerts["name:" .. tostring(spellName)] = now
+    end
+end
+
+function NS.WasSpellRecentlyAnnounced(spellID, spellName, window)
+    local now = GetTime()
+    window = window or 3.0
+    if spellID and not issecretvalue(spellID) then
+        local t = recentSpellAlerts["id:" .. tostring(spellID)]
+        if t and (now - t) < window then return true end
+    end
+    if spellName and not issecretvalue(spellName) and spellName ~= "" then
+        local t = recentSpellAlerts["name:" .. tostring(spellName)]
+        if t and (now - t) < window then return true end
+    end
+    return false
+end
+
+NS.CHANNEL_ORDER = { "AUTO", "PARTY", "RAID", "INSTANCE", "SAY", "YELL", "SELF" }
+NS.CHANNEL_LABELS = {
+    AUTO     = "Auto (Raid / Party)",
+    PARTY    = "Party Only",
+    RAID     = "Raid Only",
+    INSTANCE = "Instance Chat",
+    SAY      = "Say (Instances Only)",
+    YELL     = "Yell (Instances Only)",
+    SELF     = "Self (Local Chat)",
+}
+
+function NS.CanSendToChannel(channel)
+    channel = channel or "AUTO"
+    if channel == "SELF" then
+        return true
+    elseif channel == "AUTO" then
+        return IsInRaid() or IsInGroup(LE_PARTY_CATEGORY_INSTANCE) or IsInGroup(LE_PARTY_CATEGORY_HOME)
+    elseif channel == "PARTY" then
+        return IsInGroup(LE_PARTY_CATEGORY_HOME)
+    elseif channel == "RAID" then
+        return IsInRaid()
+    elseif channel == "INSTANCE" then
+        return IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
+    elseif channel == "SAY" or channel == "YELL" then
+        return IsInInstance()
+    end
+    return false
+end
+
+function NS.SendAlert(msg, channel, isTest)
+    if not msg or msg == "" then return end
+    channel = channel or "AUTO"
+
+    if channel == "SELF" then
+        print("|cff33ff99[Forever Announcers]|r " .. msg)
+        return
+    end
+
+    if channel == "AUTO" then
+        if IsInRaid() then
+            C_ChatInfo.SendChatMessage(msg, "RAID")
+            return
+        elseif IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+            C_ChatInfo.SendChatMessage(msg, "INSTANCE_CHAT")
+            return
+        elseif IsInGroup(LE_PARTY_CATEGORY_HOME) then
+            C_ChatInfo.SendChatMessage(msg, "PARTY")
+            return
+        end
+    elseif channel == "PARTY" and IsInGroup(LE_PARTY_CATEGORY_HOME) then
+        C_ChatInfo.SendChatMessage(msg, "PARTY")
+        return
+    elseif channel == "RAID" and IsInRaid() then
+        C_ChatInfo.SendChatMessage(msg, "RAID")
+        return
+    elseif channel == "INSTANCE" and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
+        C_ChatInfo.SendChatMessage(msg, "INSTANCE_CHAT")
+        return
+    elseif (channel == "SAY" or channel == "YELL") and IsInInstance() then
+        C_ChatInfo.SendChatMessage(msg, channel)
+        return
+    end
+
+    if isTest then
+        print("|cff33ff99[Forever Announcers Test - " .. (NS.CHANNEL_LABELS[channel] or channel) .. "]|r " .. msg)
+    end
+end
+
+function NS.CreateChannelSelector(parent, currentChannel, onChanged)
+    local label = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    label:SetText("Output Channel:")
+
+    local btn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    btn:SetSize(185, 22)
+    btn:SetPoint("LEFT", label, "RIGHT", 10, 0)
+
+    local idx = 1
+    for i, key in ipairs(NS.CHANNEL_ORDER) do
+        if key == currentChannel then
+            idx = i
+            break
+        end
+    end
+
+    local function Refresh()
+        local key = NS.CHANNEL_ORDER[idx]
+        btn:SetText(NS.CHANNEL_LABELS[key] or key)
+    end
+
+    btn:SetScript("OnClick", function()
+        idx = (idx % #NS.CHANNEL_ORDER) + 1
+        local newKey = NS.CHANNEL_ORDER[idx]
+        Refresh()
+        onChanged(newKey)
+    end)
+
+    Refresh()
+    return label, btn
+end
+
+function NS.CreateSlider(parent, labelText, minVal, maxVal, step, initialVal, onChanged)
+    local slider = CreateFrame("Slider", nil, parent, "OptionsSliderTemplate")
+    slider:SetWidth(220)
+    slider:SetMinMaxValues(minVal, maxVal)
+    slider:SetValueStep(step)
+    slider:SetObeyStepOnDrag(true)
+    slider:SetValue(initialVal)
+
+    slider.Low:SetText(string.format("%.1fs", minVal))
+    slider.High:SetText(string.format("%.1fs", maxVal))
+    slider.Text:SetText(string.format("%s: %.1fs", labelText, initialVal))
+
+    slider:SetScript("OnValueChanged", function(self, value)
+        local rounded = math.floor(value / step + 0.5) * step
+        self.Text:SetText(string.format("%s: %.1fs", labelText, rounded))
+        onChanged(rounded)
+    end)
+
+    return slider
+end
+
+function NS.CreateTemplateBox(parent, labelText, hintText, initialText, defaultText, onChanged)
+    local label = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    label:SetText(labelText)
+
+    local editBox = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    editBox:SetSize(340, 22)
+    editBox:SetAutoFocus(false)
+    editBox:SetText(initialText or defaultText)
+    editBox:SetCursorPosition(0)
+
+    local resetBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    resetBtn:SetSize(65, 22)
+    resetBtn:SetPoint("LEFT", editBox, "RIGHT", 8, 0)
+    resetBtn:SetText("Reset")
+
+    local hint = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", editBox, "BOTTOMLEFT", -4, -4)
+    hint:SetText(hintText)
+
+    editBox:SetScript("OnTextChanged", function(self)
+        onChanged(self:GetText())
+    end)
+    editBox:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+    end)
+    editBox:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+    end)
+
+    resetBtn:SetScript("OnClick", function()
+        editBox:SetText(defaultText)
+        onChanged(defaultText)
+    end)
+
+    return label, editBox, hint
+end
+
+-- Custom Right-Click Dropdown Menu
+local dropdownMenu
+local function ToggleMinimapDropdown(owner)
+    if dropdownMenu and dropdownMenu:IsShown() then
+        dropdownMenu:Hide()
+        return
+    end
+
+    if not dropdownMenu then
+        dropdownMenu = CreateFrame("Frame", "ForeverAnnouncersDropdown", UIParent, "BackdropTemplate")
+        dropdownMenu:SetSize(215, 215)
+        dropdownMenu:SetFrameStrata("DIALOG")
+        dropdownMenu:SetClampedToScreen(true)
+        dropdownMenu:SetBackdrop({
+            bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 14,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 },
+        })
+
+        local title = dropdownMenu:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        title:SetPoint("TOPLEFT", 12, -10)
+        title:SetText("Forever Announcers")
+
+        local function AddToggle(yOffset, labelText, getFunc, setFunc)
+            local cb = CreateFrame("CheckButton", nil, dropdownMenu, "UICheckButtonTemplate")
+            cb:SetSize(22, 22)
+            cb:SetPoint("TOPLEFT", 10, yOffset)
+            cb.Text:SetFontObject("GameFontHighlightSmall")
+            cb.Text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
+            cb.Text:SetText(labelText)
+            cb:SetScript("OnClick", function(self)
+                setFunc(self:GetChecked())
+            end)
+            cb.Refresh = function()
+                cb:SetChecked(getFunc())
+            end
+            return cb
+        end
+
+        dropdownMenu.cbDebuff = AddToggle(-30, "Debuff Announcer",
+            function() return NS.db.debuffs.enabled end,
+            function(v)
+                NS.db.debuffs.enabled = v
+                if NS.debuffEnableCB then NS.debuffEnableCB:SetChecked(v) end
+            end
+        )
+
+        dropdownMenu.cbBuff = AddToggle(-54, "Missing Buffs Announcer",
+            function() return NS.db.buffs.enabled end,
+            function(v)
+                NS.db.buffs.enabled = v
+                if NS.buffEnableCB then NS.buffEnableCB:SetChecked(v) end
+            end
+        )
+
+        dropdownMenu.cbLOC = AddToggle(-78, "Loss of Control Announcer",
+            function() return NS.db.loc.enabled end,
+            function(v)
+                NS.db.loc.enabled = v
+                if NS.locEnableCB then NS.locEnableCB:SetChecked(v) end
+            end
+        )
+
+        local function AddMenuBtn(yOffset, text, onClick)
+            local b = CreateFrame("Button", nil, dropdownMenu, "UIPanelButtonTemplate")
+            b:SetSize(191, 20)
+            b:SetPoint("TOPLEFT", 12, yOffset)
+            b:SetText(text)
+            b:SetScript("OnClick", function()
+                dropdownMenu:Hide()
+                onClick()
+            end)
+            return b
+        end
+
+        AddMenuBtn(-108, "Check Missing Buffs Now", function()
+            if SlashCmdList["FOREVERBUFF"] then
+                SlashCmdList["FOREVERBUFF"]("check")
+            end
+        end)
+
+        AddMenuBtn(-134, "Debuff Options (/fda)", function()
+            if NS.debuffCategoryID then Settings.OpenToCategory(NS.debuffCategoryID) end
+        end)
+
+        AddMenuBtn(-158, "Missing Buffs Options (/fba)", function()
+            if NS.buffCategoryID then Settings.OpenToCategory(NS.buffCategoryID) end
+        end)
+
+        AddMenuBtn(-182, "Loss of Control (/floc)", function()
+            if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
+        end)
+
+        dropdownMenu:SetScript("OnShow", function()
+            dropdownMenu.cbDebuff:Refresh()
+            dropdownMenu.cbBuff:Refresh()
+            dropdownMenu.cbLOC:Refresh()
+            dropdownMenu.openTime = GetTime()
+        end)
+
+        dropdownMenu:SetScript("OnUpdate", function(self)
+            if IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton") then
+                if (GetTime() - (self.openTime or 0)) > 0.15 and not self:IsMouseOver() and not owner:IsMouseOver() then
+                    self:Hide()
+                end
+            end
+        end)
+    end
+
+    dropdownMenu:ClearAllPoints()
+    dropdownMenu:SetPoint("TOPRIGHT", owner, "BOTTOMLEFT", 0, 0)
+    dropdownMenu:Show()
+end
+
+-- Draggable Round Minimap Button
+local function CreateMinimapButton(minimapDB)
+    local btn = CreateFrame("Button", "ForeverAnnouncersMinimapButton", Minimap)
+    btn:SetSize(31, 31)
+    btn:SetFrameStrata("MEDIUM")
+    btn:SetFrameLevel(8)
+    btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    btn:RegisterForDrag("LeftButton")
+    btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+    local overlay = btn:CreateTexture(nil, "OVERLAY")
+    overlay:SetSize(53, 53)
+    overlay:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    overlay:SetPoint("TOPLEFT")
+
+    local background = btn:CreateTexture(nil, "BACKGROUND")
+    background:SetSize(20, 20)
+    background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    background:SetPoint("CENTER", 0, 1)
+
+    local icon = btn:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(20, 20)
+    icon:SetTexture(ADDON_ICON)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetPoint("CENTER", 0, 1)
+
+    local mask = btn:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetSize(20, 20)
+    mask:SetPoint("CENTER", 0, 1)
+    icon:AddMaskTexture(mask)
+    background:AddMaskTexture(mask)
+
+    local function UpdatePosition()
+        local angle = math.rad(minimapDB.angle or 220)
+        local radius = (Minimap:GetWidth() / 2) + 5
+        btn:ClearAllPoints()
+        btn:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+    end
+
+    btn:SetScript("OnDragStart", function(self)
+        self:SetScript("OnUpdate", function()
+            local mx, my = Minimap:GetCenter()
+            local cx, cy = GetCursorPosition()
+            local scale = Minimap:GetEffectiveScale()
+            cx, cy = cx / scale, cy / scale
+            minimapDB.angle = math.deg(math.atan2(cy - my, cx - mx))
+            UpdatePosition()
+        end)
+    end)
+
+    btn:SetScript("OnDragStop", function(self)
+        self:SetScript("OnUpdate", nil)
+    end)
+
+    btn:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then
+            GameTooltip:Hide()
+            ToggleMinimapDropdown(self)
+        elseif NS.mainCategoryID then
+            if dropdownMenu then dropdownMenu:Hide() end
+            Settings.OpenToCategory(NS.mainCategoryID)
+        end
+    end)
+
+    btn:SetScript("OnEnter", function(self)
+        if dropdownMenu and dropdownMenu:IsShown() then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine("Forever Announcers", 1, 0.82, 0)
+        GameTooltip:AddLine("Left-Click: Open Options", 1, 1, 1)
+        GameTooltip:AddLine("Right-Click: Quick Menu", 1, 1, 1)
+        GameTooltip:AddLine("Drag: Move Icon Around Minimap", 0.7, 0.7, 0.7)
+        GameTooltip:Show()
+    end)
+
+    btn:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    UpdatePosition()
+    if minimapDB.hide then
+        btn:Hide()
+    else
+        btn:Show()
+    end
+
+    NS.minimapButton = btn
+end
+
+local function CreateParentPanel(minimapDB)
+    local panel = CreateFrame("Frame")
+    panel.name = "Forever Announcers"
+
+    local headerIcon = panel:CreateTexture(nil, "ARTWORK")
+    headerIcon:SetSize(28, 28)
+    headerIcon:SetTexture(ADDON_ICON)
+    headerIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    headerIcon:SetPoint("TOPLEFT", 16, -16)
+
+    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("LEFT", headerIcon, "RIGHT", 10, 0)
+    title:SetText("Forever Announcers")
+
+    local sub = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    sub:SetPoint("TOPLEFT", headerIcon, "BOTTOMLEFT", 0, -10)
+    sub:SetText("Expand Forever Announcers on the left or click a section below:")
+
+    local debuffBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    debuffBtn:SetSize(155, 26)
+    debuffBtn:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -16)
+    debuffBtn:SetText("Debuffs (/fda)")
+    debuffBtn:SetScript("OnClick", function()
+        if NS.debuffCategoryID then Settings.OpenToCategory(NS.debuffCategoryID) end
+    end)
+
+    local buffBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    buffBtn:SetSize(155, 26)
+    buffBtn:SetPoint("LEFT", debuffBtn, "RIGHT", 10, 0)
+    buffBtn:SetText("Missing Buffs (/fba)")
+    buffBtn:SetScript("OnClick", function()
+        if NS.buffCategoryID then Settings.OpenToCategory(NS.buffCategoryID) end
+    end)
+
+    local locBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    locBtn:SetSize(165, 26)
+    locBtn:SetPoint("LEFT", buffBtn, "RIGHT", 10, 0)
+    locBtn:SetText("Loss of Control (/floc)")
+    locBtn:SetScript("OnClick", function()
+        if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
+    end)
+
+    local minimapCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
+    minimapCB:SetPoint("TOPLEFT", debuffBtn, "BOTTOMLEFT", 0, -20)
+    minimapCB.Text:SetText("Show Minimap Button")
+    minimapCB:SetChecked(not minimapDB.hide)
+    minimapCB:SetScript("OnClick", function(self)
+        minimapDB.hide = not self:GetChecked()
+        if NS.minimapButton then
+            if minimapDB.hide then
+                NS.minimapButton:Hide()
+            else
+                NS.minimapButton:Show()
+            end
+        end
+    end)
+
+    local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+    Settings.RegisterAddOnCategory(category)
+    NS.mainCategory = category
+    NS.mainCategoryID = category:GetID()
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("ADDON_LOADED")
+initFrame:SetScript("OnEvent", function(self, event, arg1)
+    if arg1 ~= ADDON_NAME then return end
+
+    ForeverAnnouncersDB = ForeverAnnouncersDB or {}
+    ForeverAnnouncersDB.debuffs = ForeverAnnouncersDB.debuffs or {}
+    ForeverAnnouncersDB.buffs = ForeverAnnouncersDB.buffs or {}
+    ForeverAnnouncersDB.loc = ForeverAnnouncersDB.loc or {}
+    ForeverAnnouncersDB.minimap = ForeverAnnouncersDB.minimap or { hide = false, angle = 220 }
+    NS.db = ForeverAnnouncersDB
+
+    CreateParentPanel(NS.db.minimap)
+    CreateMinimapButton(NS.db.minimap)
+
+    if NS.InitDebuffs then NS.InitDebuffs() end
+    if NS.InitBuffs then NS.InitBuffs() end
+    if NS.InitLOC then NS.InitLOC() end
+
+    SLASH_FOREVERANNOUNCERS1 = "/fa"
+    SlashCmdList["FOREVERANNOUNCERS"] = function()
+        if NS.mainCategoryID then
+            Settings.OpenToCategory(NS.mainCategoryID)
+        end
+    end
+end)
