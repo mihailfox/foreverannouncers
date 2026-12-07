@@ -3,7 +3,7 @@ local WoWMocks = require("support.wow_mocks")
 
 TestBuffProcessing = {}
 
-function TestBuffProcessing:test_buff_scan_waits_until_aura_restrictions_are_lifted(_self)
+function TestBuffProcessing.test_buff_scan_waits_until_aura_restrictions_are_lifted(_self)
     local env = WoWMocks.new({
         buffs = true,
         buffDB = {
