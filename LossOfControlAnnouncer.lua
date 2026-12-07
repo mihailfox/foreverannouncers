@@ -189,11 +189,14 @@ function NS.InitLOC()
 
     local frame = CreateFrame("Frame")
     frame:RegisterEvent("LOSS_OF_CONTROL_ADDED")
-    frame:SetScript("OnEvent", function(_self, _event, eventIndex)
+    frame:SetScript("OnEvent", function(_self, _event, unitTarget, effectIndex)
         if not db.enabled then return end
+        if unitTarget ~= "player" then return end
+        if issecretvalue(effectIndex) or type(effectIndex) ~= "number" then return end
+        if effectIndex < 1 or effectIndex > 4294967295 or effectIndex % 1 ~= 0 then return end
         if not NS.CanSendToChannel(db.channel) then return end
 
-        local data = C_LossOfControl.GetActiveLossOfControlData(eventIndex)
+        local data = C_LossOfControl.GetActiveLossOfControlData(effectIndex)
         if not data or issecretvalue(data.locType) then return end
 
         local category = LOC_TYPE_MAP[data.locType]
