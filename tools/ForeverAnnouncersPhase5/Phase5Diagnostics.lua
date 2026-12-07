@@ -354,8 +354,8 @@ local function HandleCommand(message)
     end
 end
 
-SlashCmdList["FA5"] = HandleCommand
 SLASH_FA5_1 = "/fa5"
+SlashCmdList["FA5"] = HandleCommand
 
 NS.StartRecording = StartRecording
 NS.StopRecording = StopRecording
