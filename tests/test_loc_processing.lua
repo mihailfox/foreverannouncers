@@ -178,6 +178,43 @@ function TestLossOfControlProcessing:test_minimum_duration_and_disabled_categori
     luaunit.assertEquals(#self.env.chatMessages, 0)
 end
 
+function TestLossOfControlProcessing:test_secret_aura_restriction_reports_unknown_dispel_status()
+    self.env:setAuraDataRestricted(true)
+    self.env:setLOCData(1, {
+        locType = "POLYMORPH",
+        duration = 8,
+        spellID = 9601,
+        displayText = "Restricted Polymorph"
+    })
+
+    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "Restricted Polymorph")
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "[Unknown]")
+    luaunit.assertNil(string.find(self.env.chatMessages[1].message, "Dispel me!", 1, true))
+end
+
+function TestLossOfControlProcessing:test_only_dispellable_skips_when_aura_status_is_restricted()
+    self.env = newLOCEnv({
+        enabled = true,
+        onlyDispellable = true,
+        minDuration = 0,
+        cooldown = 4,
+        channel = "PARTY"
+    })
+    self.env:setAuraDataRestricted(true)
+    self.env:setLOCData(1, {
+        locType = "POLYMORPH",
+        duration = 8,
+        spellID = 9602,
+        displayText = "Unknown Dispel Status"
+    })
+
+    self.env:fire("LOSS_OF_CONTROL_ADDED", 1)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+end
+
 function TestLossOfControlProcessing:test_debuff_module_announcement_suppresses_matching_loc_announcement()
     self.env = WoWMocks.new({
         debuffs = true,
