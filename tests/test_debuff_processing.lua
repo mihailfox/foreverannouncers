@@ -183,3 +183,42 @@ function TestDebuffProcessing:test_disabled_module_does_not_announce()
 
     luaunit.assertEquals(#self.env.chatMessages, 0)
 end
+
+function TestDebuffProcessing:test_secret_aura_restriction_skips_scan_and_rescans_when_lifted()
+    self.env:setAuraDataRestricted(true)
+    self.env:setAuras({ makeAura(9001, "Applied While Restricted", "Magic", 91) })
+
+    -- The mock AuraUtil raises the same GetAuraSlots error if the scan is attempted.
+    self.env:fireAuraUpdate()
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    self.env:setAuraDataRestricted(false)
+    self.env:fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "Applied While Restricted")
+end
+
+function TestDebuffProcessing:test_pending_alert_waits_for_safe_rescan_before_delivery()
+    local first = makeAura(9101, "Initial Magic", "Magic", 101)
+    local removed = makeAura(9102, "Removed During Restriction", "Magic", 102)
+
+    self.env:setAuras({ first })
+    self.env:fireAuraUpdate()
+    self.env:advance(1)
+
+    self.env:setAuras({ first, removed })
+    self.env:fireAuraUpdate()
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+
+    self.env:setAuraDataRestricted(true)
+    self.env:setAuras({ first })
+    self.env:fireAuraUpdate()
+    self.env:advance(10)
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+
+    self.env:setAuraDataRestricted(false)
+    self.env:fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+    self.env:advance(10)
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+end
