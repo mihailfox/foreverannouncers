@@ -250,10 +250,12 @@ function NS.InitLOC()
 
         lastAnnounced[cooldownKey] = now
 
-        if dispelType then
+        if dispelType and dispelType ~= "Unknown" then
             NS.SendAlert(FormatLOCMessage(db.dispelTemplate, DEFAULT_DISPEL_CC_TEMPLATE, displayText, category, duration, dispelType), db.channel, false)
         else
-            NS.SendAlert(FormatLOCMessage(db.template, DEFAULT_CC_TEMPLATE, displayText, category, duration, nil), db.channel, false)
+            -- Unknown is deliberately not treated as either dispellable or
+            -- undispellable; avoid issuing an incorrect "Dispel me!" request.
+            NS.SendAlert(FormatLOCMessage(db.template, DEFAULT_CC_TEMPLATE, displayText, category, duration, dispelType), db.channel, false)
         end
     end)
 
