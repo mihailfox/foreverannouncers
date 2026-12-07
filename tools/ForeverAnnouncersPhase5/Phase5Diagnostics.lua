@@ -1,4 +1,5 @@
 local ADDON_NAME, NS = ...
+NS = NS or {}
 
 local MAX_RECORDS = 100
 local REPORT_LIMIT = 40
@@ -182,14 +183,25 @@ end
 
 local function PrintStatus()
     local snapshot = BuildSnapshot("STATUS")
-    local version, build, buildDate, tocVersion
+    local version
+    local build
+    local buildDate
+    local tocVersion
     if type(GetBuildInfo) == "function" then
-        version, build, buildDate, tocVersion = SafeRead(GetBuildInfo)
+        local ok
+        ok, version, build, buildDate, tocVersion = pcall(GetBuildInfo)
+        if not ok then
+            version = nil
+            build = nil
+            buildDate = nil
+            tocVersion = nil
+        end
     end
 
     print("[FA5] " .. ADDON_NAME .. " diagnostics")
     print("[FA5] Client=" .. tostring(version or "unknown")
         .. " build=" .. tostring(build or "unknown")
+        .. " buildDate=" .. tostring(buildDate or "unknown")
         .. " TOC=" .. tostring(tocVersion or "unknown"))
     print("[FA5] C_Secrets=" .. BoolLabel(C_Secrets ~= nil)
         .. " C_RestrictedActions=" .. BoolLabel(C_RestrictedActions ~= nil)
