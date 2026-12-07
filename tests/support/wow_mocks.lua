@@ -26,19 +26,19 @@ function Widget:SetScript(scriptName, callback)
     self.scripts[scriptName] = callback
 end
 
-function Widget:CreateFontString()
+function Widget.CreateFontString(_self)
     return newWidget()
 end
 
-function Widget:CreateTexture()
+function Widget.CreateTexture(_self)
     return newWidget()
 end
 
-function Widget:CreateMaskTexture()
+function Widget.CreateMaskTexture(_self)
     return newWidget()
 end
 
-function Widget:AddMaskTexture()
+function Widget.AddMaskTexture(_self)
 end
 
 function Widget:SetText(value)
@@ -57,28 +57,28 @@ function Widget:GetChecked()
     return self.checked
 end
 
-function Widget:SetSize()
+function Widget.SetSize(_self)
 end
 
-function Widget:SetWidth()
+function Widget.SetWidth(_self)
 end
 
-function Widget:SetPoint()
+function Widget.SetPoint(_self)
 end
 
-function Widget:SetAutoFocus()
+function Widget.SetAutoFocus(_self)
 end
 
-function Widget:SetCursorPosition()
+function Widget.SetCursorPosition(_self)
 end
 
-function Widget:SetMinMaxValues()
+function Widget.SetMinMaxValues(_self)
 end
 
-function Widget:SetValueStep()
+function Widget.SetValueStep(_self)
 end
 
-function Widget:SetObeyStepOnDrag()
+function Widget.SetObeyStepOnDrag(_self)
 end
 
 function Widget:SetValue(value)
@@ -89,25 +89,25 @@ function Widget:GetValue()
     return self.value
 end
 
-function Widget:SetFontObject()
+function Widget.SetFontObject(_self)
 end
 
-function Widget:SetHighlightTexture()
+function Widget.SetHighlightTexture(_self)
 end
 
-function Widget:SetFrameStrata()
+function Widget.SetFrameStrata(_self)
 end
 
-function Widget:SetFrameLevel()
+function Widget.SetFrameLevel(_self)
 end
 
-function Widget:SetBackdrop()
+function Widget.SetBackdrop(_self)
 end
 
-function Widget:SetClampedToScreen()
+function Widget.SetClampedToScreen(_self)
 end
 
-function Widget:ClearAllPoints()
+function Widget.ClearAllPoints(_self)
 end
 
 function Widget:Hide()
@@ -122,26 +122,26 @@ function Widget:IsShown()
     return self.shown
 end
 
-function Widget:IsMouseOver()
+function Widget.IsMouseOver(_self)
     return false
 end
 
-function Widget:GetWidth()
+function Widget.GetWidth(_self)
     return 140
 end
 
-function Widget:GetCenter()
+function Widget.GetCenter(_self)
     return 0, 0
 end
 
-function Widget:GetEffectiveScale()
+function Widget.GetEffectiveScale(_self)
     return 1
 end
 
-function Widget:RegisterForClicks()
+function Widget.RegisterForClicks(_self)
 end
 
-function Widget:RegisterForDrag()
+function Widget.RegisterForDrag(_self)
 end
 
 local function setGlobal(name, value)
