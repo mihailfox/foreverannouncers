@@ -15,6 +15,7 @@ globals = {
     "TestBuffProcessing",
     "TestDebuffProcessing",
     "TestLossOfControlProcessing",
+    "TestModuleIntegration",
 }
 
 -- WoW client API globals referenced by the addon.
