@@ -113,6 +113,14 @@ local function GetFrameLockdown()
     return SafeRead(InCombatLockdown)
 end
 
+local function GetRestrictedFrameLockdown()
+    if not C_RestrictedActions
+        or type(C_RestrictedActions.InCombatLockdown) ~= "function" then
+        return nil
+    end
+    return SafeRead(C_RestrictedActions.InCombatLockdown)
+end
+
 local function GetPlayerCombatState()
     if type(UnitAffectingCombat) ~= "function" then
         return nil
@@ -139,6 +147,7 @@ local function BuildSnapshot(label, eventType, eventState)
         auraSecret = BoolLabel(GetAuraRestriction()),
         secretRestrictions = BoolLabel(GetSecretRestrictionsEnabled()),
         frameLockdown = BoolLabel(GetFrameLockdown()),
+        restrictedFrameLockdown = BoolLabel(GetRestrictedFrameLockdown()),
         playerCombat = BoolLabel(GetPlayerCombatState()),
         restrictions = BuildRestrictionSummary(),
         eventType = eventType and SafeLabel(eventType, RESTRICTION_TYPES) or nil,
@@ -170,11 +179,12 @@ local function FormatRecord(record)
     end
 
     return string.format(
-        "[FA5 +%.3fs] %-34s auraSecret=%s frameLockdown=%s playerCombat=%s restrictions={%s}%s",
+        "[FA5 +%.3fs] %-34s auraSecret=%s frameLockdown=%s restrictedFrameLockdown=%s playerCombat=%s restrictions={%s}%s",
         elapsed,
         record.label,
         record.auraSecret,
         record.frameLockdown,
+        record.restrictedFrameLockdown,
         record.playerCombat,
         record.restrictions,
         suffix
@@ -209,6 +219,7 @@ local function PrintStatus()
     print("[FA5] auraSecret=" .. snapshot.auraSecret
         .. " secretRestrictions=" .. snapshot.secretRestrictions
         .. " InCombatLockdown=" .. snapshot.frameLockdown
+        .. " C_RestrictedActions.InCombatLockdown=" .. snapshot.restrictedFrameLockdown
         .. " UnitAffectingCombat(player)=" .. snapshot.playerCombat)
     print("[FA5] Restriction states: " .. snapshot.restrictions)
     print("[FA5] Start recording with /fa5 start; stop and print with /fa5 report")
