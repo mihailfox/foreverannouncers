@@ -513,7 +513,7 @@ end
 
 local initFrame = CreateFrame("Frame")
 initFrame:RegisterEvent("ADDON_LOADED")
-initFrame:SetScript("OnEvent", function(self, event, arg1)
+initFrame:SetScript("OnEvent", function(_self, _event, arg1)
     if arg1 ~= ADDON_NAME then return end
 
     ForeverAnnouncersDB = ForeverAnnouncersDB or {}

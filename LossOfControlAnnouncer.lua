@@ -189,7 +189,7 @@ function NS.InitLOC()
 
     local frame = CreateFrame("Frame")
     frame:RegisterEvent("LOSS_OF_CONTROL_ADDED")
-    frame:SetScript("OnEvent", function(self, event, eventIndex)
+    frame:SetScript("OnEvent", function(_self, _event, eventIndex)
         if not db.enabled then return end
         if not NS.CanSendToChannel(db.channel) then return end
 
@@ -202,7 +202,7 @@ function NS.InitLOC()
         local duration = (not issecretvalue(data.duration) and data.duration) or 0
         if duration > 0 and duration < db.minDuration then return end
 
-        local isDebuff, dispelType, matchedName, matchedSpellID = GetMatchingDebuffInfo(data.spellID, data.displayText)
+        local _, dispelType, matchedName, matchedSpellID = GetMatchingDebuffInfo(data.spellID, data.displayText)
 
         if db.onlyDispellable and not dispelType then
             return
