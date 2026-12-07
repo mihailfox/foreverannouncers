@@ -81,7 +81,7 @@ def validate_toc(toc_path: Path) -> list[str]:
             "Missing required metadata: " + ", ".join(missing_metadata)
         )
 
-    if not re.fullmatch(r"\\d+(?:\\s*,\\s*\\d+)*", metadata["Interface"]):
+    if not re.fullmatch(r"\d+(?:\s*,\s*\d+)*", metadata["Interface"]):
         raise TocValidationError(
             f"Invalid Interface metadata: {metadata['Interface']!r}"
         )
