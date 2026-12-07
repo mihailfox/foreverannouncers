@@ -409,8 +409,9 @@ function M.new(options)
         loadAddonFile("LossOfControlAnnouncer.lua", addonName, namespace)
     end
     if options.phase5 then
+        env.phase5Namespace = {}
         loadAddonFile("tools/ForeverAnnouncersPhase5/Phase5Diagnostics.lua",
-            "ForeverAnnouncersPhase5", env.phase5Namespace or {})
+            "ForeverAnnouncersPhase5", env.phase5Namespace)
     end
 
     env.NS = namespace
