@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Lua 5.1, lint, manifest and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Lua 5.1
+        uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: "5.1.5"
+
+      - name: Set up LuaRocks
+        uses: leafo/gh-actions-luarocks@v6
+        with:
+          luaRocksVersion: "3.13.0"
+
+      - name: Show toolchain versions
+        run: |
+          lua -v
+          luac -v
+          luarocks --version
+
+      - name: Install Luacheck
+        run: luarocks install luacheck 1.2.0
+
+      - name: Validate Lua syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' lua_files < <(
+            find . -type f -name '*.lua' -not -path './.git/*' -print0
+          )
+          if [ "${#lua_files[@]}" -eq 0 ]; then
+            echo "No Lua files found."
+            exit 1
+          fi
+          for file in "${lua_files[@]}"; do
+            echo "Checking ${file}"
+            luac -p "${file}"
+          done
+
+      - name: Run Luacheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' lua_files < <(
+            find . -type f -name '*.lua' -not -path './.git/*' -print0
+          )
+          luacheck --config .luacheckrc --no-color "${lua_files[@]}"
+
+      - name: Validate TOC and build addon ZIP
+        run: python3 scripts/validate_toc.py --package-output dist/ForeverAnnouncers.zip
+
+      - name: Upload CI package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ForeverAnnouncers-${{ github.sha }}
+          path: dist/ForeverAnnouncers.zip
+          if-no-files-found: error
+          retention-days: 7
