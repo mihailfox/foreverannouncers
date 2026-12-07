@@ -20,7 +20,7 @@ The diagnostic keeps a bounded in-memory trace of:
 - `C_Secrets.ShouldAurasBeSecret()`.
 - `C_Secrets.HasSecretRestrictions()`.
 - `C_RestrictedActions.GetAddOnRestrictionState()` for restriction types 0–5.
-- `InCombatLockdown()` and `UnitAffectingCombat("player")` as separate values.
+- Global `InCombatLockdown()`, `C_RestrictedActions.InCombatLockdown()`, and `UnitAffectingCombat("player")` as separate values.
 
 The scan command runs `AuraUtil.ForEachAura` only when `ShouldAurasBeSecret()` explicitly returns `false`. It counts callbacks but never inspects aura fields.
 
