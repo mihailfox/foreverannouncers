@@ -22,6 +22,7 @@ local RESTRICTION_STATES = {
 local records = {}
 local recording = false
 local startedAt
+local reportWindow
 
 local function IsSecret(value)
     if type(issecretvalue) ~= "function" then
@@ -222,7 +223,7 @@ local function PrintStatus()
         .. " C_RestrictedActions.InCombatLockdown=" .. snapshot.restrictedFrameLockdown
         .. " UnitAffectingCombat(player)=" .. snapshot.playerCombat)
     print("[FA5] Restriction states: " .. snapshot.restrictions)
-    print("[FA5] Start recording with /fa5 start; stop and print with /fa5 report")
+    print("[FA5] Start with /fa5 start; open the report window with /fa5 report")
 end
 
 local function ScanPlayerAuras()
@@ -260,19 +261,155 @@ local function ScanPlayerAuras()
         .. ". Only aura counts were read; no aura fields were inspected.")
 end
 
-local function PrintReport()
+local function BuildReportText()
     local count = #records
-    print("[FA5] Event report: " .. count .. " recorded entries")
-    if count == 0 then
-        print("[FA5] No records. Run /fa5 start before entering combat.")
-        return
+    local shown = math.min(count, REPORT_LIMIT)
+    local version
+    local build
+    local buildDate
+    local tocVersion
+
+    if type(GetBuildInfo) == "function" then
+        local ok
+        ok, version, build, buildDate, tocVersion = pcall(GetBuildInfo)
+        if not ok then
+            version = nil
+            build = nil
+            buildDate = nil
+            tocVersion = nil
+        end
     end
 
-    local first = math.max(1, count - REPORT_LIMIT + 1)
-    for index = first, count do
-        print(FormatRecord(records[index]))
+    local lines = {
+        "Forever Announcers - Phase 5 Compatibility Report",
+        string.format("Client: %s | build=%s | buildDate=%s | TOC=%s",
+            tostring(version or "unknown"),
+            tostring(build or "unknown"),
+            tostring(buildDate or "unknown"),
+            tostring(tocVersion or "unknown")),
+        string.format("Records: %d (showing latest %d)", count, shown),
+        ""
+    }
+
+    if count == 0 then
+        table.insert(lines, "No diagnostic records yet.")
+        table.insert(lines, "Run /fa5 start, reproduce the scenario, then /fa5 stop and /fa5 report.")
+    else
+        local first = math.max(1, count - REPORT_LIMIT + 1)
+        for index = first, count do
+            table.insert(lines, FormatRecord(records[index]))
+        end
     end
-    print("[FA5] Report complete. Share the output together with your client build number.")
+
+    return table.concat(lines, "\n")
+end
+
+local function CreateReportWindow()
+    if reportWindow then
+        return reportWindow
+    end
+
+    local window = CreateFrame("Frame", "FA5ReportWindow", UIParent, "BackdropTemplate")
+    window:SetSize(900, 600)
+    window:SetPoint("CENTER")
+    window:SetFrameStrata("DIALOG")
+    window:SetClampedToScreen(true)
+    window:SetMovable(true)
+    window:EnableMouse(true)
+    window:RegisterForDrag("LeftButton")
+    window:SetScript("OnDragStart", window.StartMoving)
+    window:SetScript("OnDragStop", window.StopMovingOrSizing)
+    window:SetBackdrop({
+        bgFile = "Interface/Tooltips/UI-Tooltip-Background",
+        edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 16,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 }
+    })
+    window:SetBackdropColor(0.04, 0.04, 0.04, 0.98)
+    window:SetBackdropBorderColor(0.65, 0.65, 0.65, 1)
+
+    local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", window, "TOPLEFT", 18, -18)
+    title:SetText("Phase 5 Compatibility Report")
+
+    local subtitle = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+    subtitle:SetText("Select and copy the diagnostic trace")
+
+    local closeButton = CreateFrame("Button", nil, window, "UIPanelCloseButton")
+    closeButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -4, -4)
+    closeButton:SetScript("OnClick", function()
+        window:Hide()
+    end)
+
+    local scrollFrame = CreateFrame("ScrollFrame", nil, window, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", window, "TOPLEFT", 18, -76)
+    scrollFrame:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -38, 72)
+
+    local editBox = CreateFrame("EditBox", nil, scrollFrame)
+    editBox:SetMultiLine(true)
+    editBox:SetAutoFocus(false)
+    editBox:SetFontObject(GameFontHighlightSmall)
+    editBox:SetTextInsets(6, 6, 6, 6)
+    editBox:SetMaxLetters(0)
+    editBox:SetWidth(820)
+    editBox:SetHeight(440)
+    editBox:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+    end)
+    scrollFrame:SetScrollChild(editBox)
+
+    local hint = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 20, 24)
+    hint:SetText("Click Copy report, then press Ctrl+C to copy to your clipboard.")
+
+    local copyButton = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    copyButton:SetSize(130, 26)
+    copyButton:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -18, 18)
+    copyButton:SetText("Copy report")
+    copyButton:SetScript("OnClick", function()
+        editBox:SetFocus()
+        editBox:HighlightText()
+        hint:SetText("Report selected. Press Ctrl+C to copy it.")
+    end)
+
+    window:SetScript("OnHide", function()
+        editBox:ClearFocus()
+    end)
+
+    window.reportEditBox = editBox
+    window.reportScrollFrame = scrollFrame
+    window.reportHint = hint
+    window.copyButton = copyButton
+
+    reportWindow = window
+    window:Hide()
+    return window
+end
+
+local function ShowReport()
+    local window = CreateReportWindow()
+    local reportText = BuildReportText()
+    local editBox = window.reportEditBox
+
+    local visualLines = 0
+    for line in string.gmatch(reportText .. "\n", "(.-)\n") do
+        visualLines = visualLines + math.max(1, math.ceil(#line / 116))
+    end
+
+    editBox:SetWidth(820)
+    editBox:SetHeight(math.max(440, visualLines * 15 + 20))
+    editBox:SetText(reportText)
+    editBox:SetCursorPosition(0)
+    editBox:HighlightText(0, 0)
+
+    window.reportScrollFrame:SetVerticalScroll(0)
+    window.reportHint:SetText(
+        "Click Copy report to select all, then press Ctrl+C to copy to your clipboard."
+    )
+    window:Show()
 end
 
 local eventFrame = CreateFrame("Frame")
@@ -325,7 +462,7 @@ end
 local function StopRecording()
     AddRecord("RECORDING_STOPPED", nil, nil, true)
     recording = false
-    print("[FA5] Recording stopped. Use /fa5 report to print the trace.")
+    print("[FA5] Recording stopped. Use /fa5 report to open the report window.")
 end
 
 local function HandleCommand(message)
@@ -339,7 +476,7 @@ local function HandleCommand(message)
     elseif command == "stop" then
         StopRecording()
     elseif command == "report" then
-        PrintReport()
+        ShowReport()
     elseif command == "clear" then
         records = {}
         if recording then
@@ -364,3 +501,7 @@ NS.GetRecords = function()
     return records
 end
 NS.GetSnapshot = BuildSnapshot
+NS.BuildReportText = BuildReportText
+NS.GetReportWindow = function()
+    return reportWindow
+end
