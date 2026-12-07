@@ -270,6 +270,9 @@ function M.new(options)
         end,
         IsAddOnRestrictionActive = function(restrictionType)
             return env.restrictionStates[restrictionType] == 2
+        end,
+        InCombatLockdown = function()
+            return env.playerFrameLockdown
         end
     })
 
