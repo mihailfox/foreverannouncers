@@ -304,7 +304,7 @@ function NS.InitDebuffs()
     frame:RegisterUnitEvent("UNIT_AURA", "player")
     frame:RegisterEvent("GROUP_ROSTER_UPDATE")
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-    frame:SetScript("OnEvent", function(self, event, unit)
+    frame:SetScript("OnEvent", function(_self, event, unit)
         if event == "UNIT_AURA" and unit ~= "player" then
             return
         end
