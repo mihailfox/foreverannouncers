@@ -83,7 +83,17 @@ function TestBuffProcessing.test_all_nine_class_recommendation_profiles()
     }
 
     for class, expected in pairs(profiles) do
-        local env = newBuffEnv(class)
+        local env = newBuffEnv(class, {
+            { class = "PRIEST" },
+            { class = "DRUID" },
+            { class = "MAGE" }
+        }, {
+            BOK = "OFF",
+            BOM = "OFF",
+            BOW = "OFF",
+            BOS = "OFF",
+            BOSANC = "OFF"
+        })
         runForcedCheck()
         assertRequestedBuffs(env, expectedSet(expected))
     end
