@@ -22,7 +22,6 @@ local lastAnnounced = {}
 local pendingSequence = 0
 local pendingTimerGeneration = 0
 local pendingTimerDue
-local PENDING_TTL = 30
 local DISPEL_TYPE_ORDER = { "Magic", "Curse", "Poison", "Disease" }
 
 local function FormatDebuffMessage(template, spellName, dType, duration)
@@ -114,12 +113,6 @@ ProcessPendingDebuffs = function(db)
     end
 
     local now = GetTime()
-    for key, pending in pairs(pendingDebuffs) do
-        if (now - pending.firstSeen) > PENDING_TTL then
-            pendingDebuffs[key] = nil
-        end
-    end
-
     if not NS.CanSendToChannel(db.channel) then
         pendingTimerGeneration = pendingTimerGeneration + 1
         pendingTimerDue = nil
@@ -264,6 +257,7 @@ local function CreateOptionsPanel(db)
 
     local chanLabel = NS.CreateChannelSelector(panel, db.channel, function(val)
         db.channel = val
+        ProcessPendingDebuffs(db)
     end)
     chanLabel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -16)
 
