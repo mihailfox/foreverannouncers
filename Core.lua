@@ -7,7 +7,7 @@ local ADDON_ICON = "Interface\\Icons\\Ability_Warrior_BattleShout"
 -- Keep entries long enough for queued debuffs to detect an announcement made
 -- by the other module while they were waiting for their category cooldown.
 local recentSpellAlerts = {}
-local SPELL_ALERT_RETENTION = 30
+local SPELL_ALERT_RETENTION = 300
 
 local function GetSpellAlertKeys(spellID, spellName)
     local idKey
