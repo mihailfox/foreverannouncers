@@ -32,7 +32,7 @@ The scan command runs `AuraUtil.ForEachAura` only when `ShouldAurasBeSecret()` e
 4. **During combat:** run `/fa5 status`, then `/fa5 scan`. If aura restriction is active, the scan should report that it was skipped; it must not call aura enumeration.
 5. **Combat end:** leave combat naturally. Wait for the restriction transition and any post-dispatch sample.
 6. **Out-of-combat recovery:** run `/fa5 status` and `/fa5 scan` again. A safe scan should pass once `ShouldAurasBeSecret()` explicitly returns false.
-7. **Finish:** run `/fa5 stop`, then `/fa5 report`.
+7. **Finish:** run `/fa5 stop`, then `/fa5 report` to open the report viewer.
 
 For the announcer behavior itself, set the three announcer output channels to **SELF** before testing, so test alerts stay local. Keep the companion addon enabled for the complete sequence.
 
@@ -46,7 +46,11 @@ For the announcer behavior itself, set the three announcer output channels to **
 
 ## Share the results
 
-Copy the output of `/fa5 report` and the initial `/fa5 status` output. Include any Lua errors or taint warnings verbatim, plus the game build reported by the tool.
+`/fa5 report` opens a scrollable window containing the client build and latest diagnostic records. Click **Copy report** to focus the report field and select all text, then press **Ctrl+C** to copy it. The initial `/fa5 status` output is still printed in chat.
+
+WoW marks `CopyToClipboard()` as a protected API, so addon Lua cannot call it directly. The button therefore selects the complete report; the actual clipboard write is performed by the user's Ctrl+C keypress.
+
+Include any Lua errors or taint warnings verbatim, plus the game build reported by the tool.
 
 ## Limits
 

@@ -28,6 +28,53 @@ function TestPhase5Diagnostics.test_slash_alias_registers_and_dispatches_status_
     luaunit.assertFalse(env:runSlashCommand("/fa5x status"))
 end
 
+function TestPhase5Diagnostics.test_report_command_opens_scrollable_window_with_build_and_trace()
+    local env = newDiagnosticEnv()
+
+    SlashCmdList["FA5"]("start")
+    env:fire("PLAYER_REGEN_DISABLED")
+    SlashCmdList["FA5"]("stop")
+    SlashCmdList["FA5"]("report")
+
+    local window = env.phase5Namespace.GetReportWindow()
+    luaunit.assertNotNil(window)
+    luaunit.assertTrue(window:IsShown())
+    luaunit.assertTrue(window.reportEditBox.multiLine)
+    luaunit.assertEquals(window.reportScrollFrame.scrollChild, window.reportEditBox)
+
+    local report = window.reportEditBox:GetText()
+    luaunit.assertStrContains(report, "Phase 5 Compatibility Report")
+    luaunit.assertStrContains(report, "Client: 1.60.1")
+    luaunit.assertStrContains(report, "RECORDING_STARTED")
+    luaunit.assertStrContains(report, "PLAYER_REGEN_DISABLED")
+    luaunit.assertStrContains(report, "RECORDING_STOPPED")
+end
+
+function TestPhase5Diagnostics.test_copy_report_button_selects_all_and_prompts_ctrl_c()
+    local env = newDiagnosticEnv()
+    SlashCmdList["FA5"]("start")
+    SlashCmdList["FA5"]("report")
+
+    local window = env.phase5Namespace.GetReportWindow()
+    local editBox = window.reportEditBox
+    window.copyButton.scripts.OnClick()
+
+    luaunit.assertTrue(editBox.focused)
+    luaunit.assertTrue(editBox.highlighted)
+    luaunit.assertNil(editBox.highlightStart)
+    luaunit.assertNil(editBox.highlightStop)
+    luaunit.assertStrContains(window.reportHint:GetText(), "Ctrl+C")
+end
+
+function TestPhase5Diagnostics.test_report_viewer_handles_empty_record_set()
+    local env = newDiagnosticEnv()
+    SlashCmdList["FA5"]("report")
+
+    local window = env.phase5Namespace.GetReportWindow()
+    luaunit.assertTrue(window:IsShown())
+    luaunit.assertStrContains(window.reportEditBox:GetText(), "No diagnostic records yet.")
+end
+
 function TestPhase5Diagnostics.test_restricted_aura_scan_is_skipped_before_for_each_aura()
     local env = newDiagnosticEnv()
     env:setAuraDataRestricted(true)

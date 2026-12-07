@@ -8,7 +8,8 @@ local function newWidget()
         scripts = {},
         registeredEvents = {},
         shown = true,
-        checked = false
+        checked = false,
+        focused = false
     }, Widget)
 
     return widget
@@ -57,19 +58,110 @@ function Widget:GetChecked()
     return self.checked
 end
 
-function Widget.SetSize(_self)
+function Widget:SetSize(width, height)
+    self.width = width
+    self.height = height
 end
 
-function Widget.SetWidth(_self)
+function Widget:SetWidth(width)
+    self.width = width
+end
+
+function Widget:SetHeight(height)
+    self.height = height
 end
 
 function Widget.SetPoint(_self)
 end
 
-function Widget.SetAutoFocus(_self)
+function Widget:SetAutoFocus(value)
+    self.autoFocus = value
 end
 
-function Widget.SetCursorPosition(_self)
+function Widget:SetCursorPosition(position)
+    self.cursorPosition = position
+end
+
+function Widget:SetMultiLine(value)
+    self.multiLine = value
+end
+
+function Widget:SetMaxLetters(value)
+    self.maxLetters = value
+end
+
+function Widget:SetTextInsets(left, right, top, bottom)
+    self.textInsets = { left, right, top, bottom }
+end
+
+function Widget:SetFocus()
+    self.focused = true
+end
+
+function Widget:ClearFocus()
+    self.focused = false
+end
+
+function Widget:HighlightText(start, stop)
+    self.highlighted = true
+    self.highlightStart = start
+    self.highlightStop = stop
+end
+
+function Widget:SetJustifyH(value)
+    self.justifyH = value
+end
+
+function Widget:SetSpacing(value)
+    self.spacing = value
+end
+
+function Widget:SetScrollChild(child)
+    self.scrollChild = child
+end
+
+function Widget:SetVerticalScroll(value)
+    self.verticalScroll = value
+end
+
+function Widget:SetMovable(value)
+    self.movable = value
+end
+
+function Widget:EnableMouse(value)
+    self.mouseEnabled = value
+end
+
+function Widget:SetBackdrop(backdrop)
+    self.backdrop = backdrop
+end
+
+function Widget:SetBackdropColor(...)
+    self.backdropColor = { ... }
+end
+
+function Widget:SetBackdropBorderColor(...)
+    self.backdropBorderColor = { ... }
+end
+
+function Widget:SetClampedToScreen(value)
+    self.clampedToScreen = value
+end
+
+function Widget:SetFrameStrata(value)
+    self.frameStrata = value
+end
+
+function Widget:RegisterForDrag(...)
+    self.dragButtons = { ... }
+end
+
+function Widget:StartMoving()
+    self.moving = true
+end
+
+function Widget:StopMovingOrSizing()
+    self.moving = false
 end
 
 function Widget.SetMinMaxValues(_self)
@@ -89,22 +181,14 @@ function Widget:GetValue()
     return self.value
 end
 
-function Widget.SetFontObject(_self)
+function Widget:SetFontObject(value)
+    self.fontObject = value
 end
 
 function Widget.SetHighlightTexture(_self)
 end
 
-function Widget.SetFrameStrata(_self)
-end
-
 function Widget.SetFrameLevel(_self)
-end
-
-function Widget.SetBackdrop(_self)
-end
-
-function Widget.SetClampedToScreen(_self)
 end
 
 function Widget.ClearAllPoints(_self)
@@ -186,8 +270,12 @@ function M.new(options)
         }
     }
 
-    local function createFrame()
+    local function createFrame(frameType, name, parent, template)
         local frame = newWidget()
+        frame.frameType = frameType
+        frame.frameName = name
+        frame.parent = parent
+        frame.template = template
         frame.Text = newWidget()
         frame.Low = newWidget()
         frame.High = newWidget()
