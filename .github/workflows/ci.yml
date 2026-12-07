@@ -87,10 +87,15 @@ jobs:
       - name: Validate TOC and build addon ZIP
         run: python3 scripts/validate_toc.py --package-output dist/ForeverAnnouncers.zip
 
-      - name: Upload CI package
+      - name: Validate Phase 5 diagnostics and build ZIP
+        run: python3 scripts/package_phase5_diagnostics.py --output dist/ForeverAnnouncersPhase5Diagnostics.zip
+
+      - name: Upload CI packages
         uses: actions/upload-artifact@v7
         with:
           name: ForeverAnnouncers-${{ github.sha }}
-          path: dist/ForeverAnnouncers.zip
+          path: |
+            dist/ForeverAnnouncers.zip
+            dist/ForeverAnnouncersPhase5Diagnostics.zip
           if-no-files-found: error
           retention-days: 7
