@@ -165,8 +165,13 @@ function M.new(options)
         nextCategoryId = 0,
         auras = {},
         auraDataRestricted = false,
+        auraScanCalls = 0,
+        restrictionStates = options.restrictionStates or {
+            [0] = 0, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [5] = 0
+        },
         playerClass = options.playerClass or "MAGE",
         playerInCombat = false,
+        playerFrameLockdown = false,
         playerIsDead = false,
         locData = {},
         chatMessages = {},
@@ -204,6 +209,14 @@ function M.new(options)
         return env.clock.now
     end)
 
+    setGlobal("GetTimePreciseSec", function()
+        return env.clock.now
+    end)
+
+    setGlobal("GetBuildInfo", function()
+        return "1.60.1", "71037", "Nov 25 2026", 16001
+    end)
+
     setGlobal("C_Timer", {
         After = function(delay, callback)
             env.nextTimerId = env.nextTimerId + 1
@@ -220,6 +233,7 @@ function M.new(options)
             if env.auraDataRestricted then
                 error("GetAuraSlots(): Auras cannot be accessed when secret while tainted by 'ForeverAnnouncers'")
             end
+            env.auraScanCalls = env.auraScanCalls + 1
             if unit ~= "player" then
                 return
             end
@@ -244,6 +258,18 @@ function M.new(options)
     setGlobal("C_Secrets", {
         ShouldAurasBeSecret = function()
             return env.auraDataRestricted
+        end,
+        HasSecretRestrictions = function()
+            return true
+        end
+    })
+
+    setGlobal("C_RestrictedActions", {
+        GetAddOnRestrictionState = function(restrictionType)
+            return env.restrictionStates[restrictionType] or 0
+        end,
+        IsAddOnRestrictionActive = function(restrictionType)
+            return env.restrictionStates[restrictionType] == 2
         end
     })
 
@@ -354,7 +380,11 @@ function M.new(options)
     end)
 
     setGlobal("InCombatLockdown", function()
-        return env.playerInCombat
+        return env.playerFrameLockdown
+    end)
+
+    setGlobal("UnitAffectingCombat", function(unit)
+        return unit == "player" and env.playerInCombat
     end)
 
     setGlobal("GetCursorPosition", function()
@@ -377,6 +407,10 @@ function M.new(options)
     end
     if options.loc then
         loadAddonFile("LossOfControlAnnouncer.lua", addonName, namespace)
+    end
+    if options.phase5 then
+        loadAddonFile("tools/ForeverAnnouncersPhase5/Phase5Diagnostics.lua",
+            "ForeverAnnouncersPhase5", env.phase5Namespace or {})
     end
 
     env.NS = namespace
@@ -493,9 +527,18 @@ function M.new(options)
         self.group.instance = false
     end
 
-    function env:setPlayerState(inCombat, isDead)
+    function env:setPlayerState(inCombat, isDead, frameLockdown)
         self.playerInCombat = inCombat == true
         self.playerIsDead = isDead == true
+        if frameLockdown == nil then
+            self.playerFrameLockdown = inCombat == true
+        else
+            self.playerFrameLockdown = frameLockdown == true
+        end
+    end
+
+    function env:setRestrictionState(restrictionType, state)
+        self.restrictionStates[restrictionType] = state
     end
 
     return env
