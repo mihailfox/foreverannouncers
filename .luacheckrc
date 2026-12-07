@@ -11,6 +11,9 @@ globals = {
     "SLASH_FOREVERDEBUFF1",
     "SLASH_FOREVERLOC1",
     "SlashCmdList",
+    "TestCoreSpellAlerts",
+    "TestDebuffProcessing",
+    "TestLossOfControlProcessing",
 }
 
 -- WoW client API globals referenced by the addon.
