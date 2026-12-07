@@ -3,6 +3,16 @@ NS.ADDON_NAME = ADDON_NAME
 
 local ADDON_ICON = "Interface\\Icons\\Ability_Warrior_BattleShout"
 
+-- UnitAura enumeration is unavailable to addon code while the client marks
+-- aura data as secret (for example during combat on WoW Forever 1.60.1).
+-- Feature-detect this API so older clients retain their existing behavior.
+function NS.AreAurasRestricted()
+    return C_Secrets
+        and C_Secrets.ShouldAurasBeSecret
+        and C_Secrets.ShouldAurasBeSecret()
+        or false
+end
+
 -- Shared de-duplication registry between Debuff Announcer and Loss of Control Announcer.
 -- Keep entries long enough for queued debuffs to detect an announcement made
 -- by the other module while they were waiting for their category cooldown.
