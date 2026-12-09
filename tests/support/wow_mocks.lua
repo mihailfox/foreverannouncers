@@ -247,8 +247,12 @@ function M.new(options)
         timers = {},
         nextTimerId = 0,
         nextCategoryId = 0,
-        auras = {},
+        auras = options.auras or {},
         auraDataRestricted = false,
+        chatRestricted = false,
+        playerGUID = options.playerGUID or "Player-0-0001",
+        playerInfoByGUID = options.playerInfoByGUID or {},
+        emoteActions = {},
         auraScanCalls = 0,
         restrictionStates = options.restrictionStates or {
             [0] = 0, [1] = 0, [2] = 0, [3] = 0, [4] = 0, [5] = 0
@@ -382,13 +386,60 @@ function M.new(options)
     })
 
     setGlobal("C_ChatInfo", {
-        SendChatMessage = function(message, channel)
+        SendChatMessage = function(message, channel, _languageID, target)
             table.insert(env.chatMessages, {
                 message = message,
-                channel = channel
+                channel = channel,
+                target = target
             })
+        end,
+        InChatMessagingLockdown = function()
+            return env.chatRestricted
+        end,
+        PerformEmote = function(emote, target, _suppressMoveError)
+            table.insert(env.emoteActions, {
+                emote = emote,
+                target = target
+            })
+            return true
         end
     })
+
+    setGlobal("C_UnitAuras", {
+        GetAuraCasterGUID = function(unit, auraInstanceID)
+            if unit ~= "player" then
+                return nil
+            end
+            for _, aura in ipairs(env.auras) do
+                if aura.auraInstanceID == auraInstanceID then
+                    return aura.casterGUID
+                end
+            end
+            return nil
+        end
+    })
+
+    setGlobal("GetPlayerInfoByGUID", function(guid)
+        local info = env.playerInfoByGUID[guid]
+        if not info then
+            return nil
+        end
+        return info.localizedClass or info.class or "Priest",
+            info.class or "PRIEST",
+            info.localizedRace or info.race or "Human",
+            info.race or "Human",
+            info.sex or 2,
+            info.name,
+            info.realmName or ""
+    end)
+
+    setGlobal("UnitNameFromGUID", function(guid)
+        local info = env.playerInfoByGUID[guid]
+        if not info then
+            return nil
+        end
+        return info.name, info.realmName or ""
+    end)
 
     setGlobal("C_LossOfControl", {
         GetActiveLossOfControlData = function(index)
@@ -464,6 +515,22 @@ function M.new(options)
         return class, class
     end)
 
+    setGlobal("UnitGUID", function(unit)
+        if unit == "player" then
+            return env.playerGUID
+        end
+        local info = getUnitInfo(unit)
+        return info and info.guid or nil
+    end)
+
+    setGlobal("UnitIsPlayer", function(unit)
+        if unit == "player" then
+            return true
+        end
+        local info = getUnitInfo(unit)
+        return info ~= nil and info.isPlayer ~= false
+    end)
+
     setGlobal("GetNumGroupMembers", function()
         if env.group.raid then
             return #env.group.raidMembers
@@ -525,6 +592,9 @@ function M.new(options)
     if options.loc then
         loadAddonFile("LossOfControlAnnouncer.lua", addonName, namespace)
     end
+    if options.socialThanks then
+        loadAddonFile("SocialThanks.lua", addonName, namespace)
+    end
     if options.phase5 then
         env.phase5Namespace = {}
         loadAddonFile("tools/ForeverAnnouncersPhase5/Phase5Diagnostics.lua",
@@ -535,7 +605,8 @@ function M.new(options)
     env.db = {
         debuffs = options.debuffDB or {},
         buffs = options.buffDB or {},
-        loc = options.locDB or {}
+        loc = options.locDB or {},
+        socialThanks = options.socialThanksDB or {}
     }
     namespace.db = env.db
     namespace.mainCategory = {}
@@ -548,6 +619,9 @@ function M.new(options)
     end
     if options.loc then
         namespace.InitLOC()
+    end
+    if options.socialThanks then
+        namespace.InitSocialThanks()
     end
 
     function env:runSlashCommand(line)
@@ -583,6 +657,14 @@ function M.new(options)
 
     function env:setAuras(auras)
         self.auras = auras or {}
+    end
+
+    function env:setPlayerInfo(guid, info)
+        self.playerInfoByGUID[guid] = info
+    end
+
+    function env:setChatRestricted(restricted)
+        self.chatRestricted = restricted == true
     end
 
     function env:setAuraDataRestricted(restricted)

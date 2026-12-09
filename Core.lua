@@ -264,7 +264,7 @@ local function ToggleMinimapDropdown(owner)
 
     if not dropdownMenu then
         dropdownMenu = CreateFrame("Frame", "ForeverAnnouncersDropdown", UIParent, "BackdropTemplate")
-        dropdownMenu:SetSize(215, 215)
+        dropdownMenu:SetSize(245, 285)
         dropdownMenu:SetFrameStrata("DIALOG")
         dropdownMenu:SetClampedToScreen(true)
         dropdownMenu:SetBackdrop({
@@ -318,6 +318,14 @@ local function ToggleMinimapDropdown(owner)
             end
         )
 
+        dropdownMenu.cbSocial = AddToggle(-102, "Social Thanks",
+            function() return NS.db.socialThanks.enabled end,
+            function(v)
+                NS.db.socialThanks.enabled = v
+                if NS.socialThanksEnableCB then NS.socialThanksEnableCB:SetChecked(v) end
+            end
+        )
+
         local function AddMenuBtn(yOffset, text, onClick)
             local b = CreateFrame("Button", nil, dropdownMenu, "UIPanelButtonTemplate")
             b:SetSize(191, 20)
@@ -330,28 +338,33 @@ local function ToggleMinimapDropdown(owner)
             return b
         end
 
-        AddMenuBtn(-108, "Check Missing Buffs Now", function()
+        AddMenuBtn(-132, "Check Missing Buffs Now", function()
             if SlashCmdList["FOREVERBUFF"] then
                 SlashCmdList["FOREVERBUFF"]("check")
             end
         end)
 
-        AddMenuBtn(-134, "Debuff Options (/fda)", function()
+        AddMenuBtn(-158, "Debuff Options (/fda)", function()
             if NS.debuffCategoryID then Settings.OpenToCategory(NS.debuffCategoryID) end
         end)
 
-        AddMenuBtn(-158, "Missing Buffs Options (/fba)", function()
+        AddMenuBtn(-184, "Missing Buffs Options (/fba)", function()
             if NS.buffCategoryID then Settings.OpenToCategory(NS.buffCategoryID) end
         end)
 
-        AddMenuBtn(-182, "Loss of Control (/floc)", function()
+        AddMenuBtn(-210, "Loss of Control (/floc)", function()
             if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
+        end)
+
+        AddMenuBtn(-236, "Social Thanks (/fthanks)", function()
+            if NS.socialThanksCategoryID then Settings.OpenToCategory(NS.socialThanksCategoryID) end
         end)
 
         dropdownMenu:SetScript("OnShow", function()
             dropdownMenu.cbDebuff:Refresh()
             dropdownMenu.cbBuff:Refresh()
             dropdownMenu.cbLOC:Refresh()
+            dropdownMenu.cbSocial:Refresh()
             dropdownMenu.openTime = GetTime()
         end)
 
@@ -500,8 +513,16 @@ local function CreateParentPanel(minimapDB)
         if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
     end)
 
+    local socialBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    socialBtn:SetSize(155, 26)
+    socialBtn:SetPoint("TOPLEFT", debuffBtn, "BOTTOMLEFT", 0, -12)
+    socialBtn:SetText("Social Thanks (/fthanks)")
+    socialBtn:SetScript("OnClick", function()
+        if NS.socialThanksCategoryID then Settings.OpenToCategory(NS.socialThanksCategoryID) end
+    end)
+
     local minimapCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    minimapCB:SetPoint("TOPLEFT", debuffBtn, "BOTTOMLEFT", 0, -20)
+    minimapCB:SetPoint("TOPLEFT", socialBtn, "BOTTOMLEFT", 0, -14)
     minimapCB.Text:SetText("Show Minimap Button")
     minimapCB:SetChecked(not minimapDB.hide)
     minimapCB:SetScript("OnClick", function(self)
@@ -530,6 +551,7 @@ initFrame:SetScript("OnEvent", function(_self, _event, arg1)
     ForeverAnnouncersDB.debuffs = ForeverAnnouncersDB.debuffs or {}
     ForeverAnnouncersDB.buffs = ForeverAnnouncersDB.buffs or {}
     ForeverAnnouncersDB.loc = ForeverAnnouncersDB.loc or {}
+    ForeverAnnouncersDB.socialThanks = ForeverAnnouncersDB.socialThanks or {}
     ForeverAnnouncersDB.minimap = ForeverAnnouncersDB.minimap or { hide = false, angle = 220 }
     NS.db = ForeverAnnouncersDB
 
@@ -539,6 +561,7 @@ initFrame:SetScript("OnEvent", function(_self, _event, arg1)
     if NS.InitDebuffs then NS.InitDebuffs() end
     if NS.InitBuffs then NS.InitBuffs() end
     if NS.InitLOC then NS.InitLOC() end
+    if NS.InitSocialThanks then NS.InitSocialThanks() end
 
     SLASH_FOREVERANNOUNCERS1 = "/fa"
     SlashCmdList["FOREVERANNOUNCERS"] = function()
