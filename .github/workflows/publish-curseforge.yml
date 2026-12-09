@@ -20,10 +20,12 @@ jobs:
       contents: read
 
   publish:
-    name: Upload release to CurseForge
+    name: Publish release assets
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
 
     steps:
       - name: Check out tagged source and history
@@ -125,6 +127,40 @@ jobs:
           fi
 
           printf '%s\n' "${CHANGELOG}" > dist/changelog.md
+
+      - name: Create or update GitHub Release and attach addon ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TITLE="Forever Announcers ${RELEASE_TAG}"
+
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "GitHub Release ${RELEASE_TAG} already exists; updating its notes and addon asset."
+            gh release edit "${RELEASE_TAG}" \
+              --title "${TITLE}" \
+              --notes-file dist/changelog.md
+            gh release upload "${RELEASE_TAG}" \
+              dist/ForeverAnnouncers.zip \
+              --clobber
+          else
+            release_args=(
+              "${RELEASE_TAG}"
+              "dist/ForeverAnnouncers.zip"
+              --title "${TITLE}"
+              --notes-file dist/changelog.md
+            )
+            if [[ "${RELEASE_TYPE}" == "beta" ]]; then
+              release_args+=(--prerelease)
+            fi
+            gh release create "${release_args[@]}"
+          fi
+
+          echo "GitHub Release ${RELEASE_TAG} now includes dist/ForeverAnnouncers.zip."
 
       - name: Upload addon to CurseForge
         env:
