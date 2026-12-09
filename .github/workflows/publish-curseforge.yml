@@ -39,6 +39,35 @@ jobs:
           name: ForeverAnnouncers-${{ github.sha }}
           path: dist
 
+      - name: Reject companion tools in CurseForge upload package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sys
+          import zipfile
+
+          package = "dist/ForeverAnnouncers.zip"
+          with zipfile.ZipFile(package) as archive:
+              names = archive.namelist()
+
+          invalid = [
+              name for name in names
+              if not name.startswith("ForeverAnnouncers/")
+              or "phase5" in name.casefold()
+          ]
+          if invalid:
+              print("Refusing to publish a ZIP containing non-addon files:")
+              print("\\n".join(invalid))
+              sys.exit(1)
+
+          if "ForeverAnnouncers/ForeverAnnouncers.toc" not in names:
+              print("Addon TOC is missing from the package.", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Verified CurseForge package: {len(names)} addon files only.")
+          PY
+
       - name: Validate release tag and addon version
         id: release
         shell: bash
