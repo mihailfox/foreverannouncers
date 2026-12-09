@@ -95,7 +95,7 @@ jobs:
             CHANGELOG="Automated upload for ${TAG}."
           fi
 
-          printf '%s\\n' "${CHANGELOG}" > dist/changelog.md
+          printf '%s\n' "${CHANGELOG}" > dist/changelog.md
 
       - name: Upload addon to CurseForge
         env:
@@ -117,6 +117,7 @@ jobs:
             exit 1
           fi
 
+          CHANGELOG="$(cat dist/changelog.md)"
           METADATA="$(jq -n \
             --arg changelog "${CHANGELOG}" \
             --arg releaseType "${RELEASE_TYPE}" \
