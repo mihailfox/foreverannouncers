@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Forever Announcers
 ## Notes: Party/raid announcers for dispellable debuffs, missing class buffs, loss of control, and social thanks.
-## IconTexture: Interface\\Icons\\Ability_Warrior_BattleShout
+## IconTexture: Interface\Icons\Ability_Warrior_BattleShout
 ## Version: 1.4.0
 ## SavedVariables: ForeverAnnouncersDB
 
