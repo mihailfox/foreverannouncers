@@ -1,7 +1,12 @@
 name: CI
 
 on:
-  workflow_call: {}
+  workflow_call:
+    inputs:
+      source_ref:
+        description: "Optional branch, tag, or commit to validate and package"
+        required: false
+        type: string
   pull_request:
     branches:
       - main
@@ -23,6 +28,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.source_ref || github.ref }}
           persist-credentials: false
 
       - name: Set up Lua 5.1
