@@ -10,5 +10,6 @@ require("test_buff_processing")
 require("test_loc_processing")
 require("test_module_integration")
 require("test_phase5_diagnostics")
+require("test_social_thanks")
 
 os.exit(require("luaunit").LuaUnit.run())
