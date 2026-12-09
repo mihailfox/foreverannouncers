@@ -97,7 +97,6 @@ jobs:
           python3 - <<'PY'
           import sys
           import zipfile
-          from pathlib import PurePosixPath
 
           package = "dist/ForeverAnnouncers.zip"
           with zipfile.ZipFile(package) as archive:
@@ -110,7 +109,7 @@ jobs:
           ]
           if invalid:
               print("Unexpected files found in the CurseForge addon package:")
-              print("\\n".join(invalid))
+              print("\n".join(invalid))
               sys.exit(1)
 
           if "ForeverAnnouncers/ForeverAnnouncers.toc" not in names:
