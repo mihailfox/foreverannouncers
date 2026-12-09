@@ -90,12 +90,48 @@ jobs:
       - name: Validate Phase 5 diagnostics and build ZIP
         run: python3 scripts/package_phase5_diagnostics.py --output dist/ForeverAnnouncersPhase5Diagnostics.zip
 
-      - name: Upload CI packages
+      - name: Verify addon package excludes companion tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sys
+          import zipfile
+          from pathlib import PurePosixPath
+
+          package = "dist/ForeverAnnouncers.zip"
+          with zipfile.ZipFile(package) as archive:
+              names = archive.namelist()
+
+          invalid = [
+              name for name in names
+              if not name.startswith("ForeverAnnouncers/")
+              or "phase5" in name.casefold()
+          ]
+          if invalid:
+              print("Unexpected files found in the CurseForge addon package:")
+              print("\\n".join(invalid))
+              sys.exit(1)
+
+          if "ForeverAnnouncers/ForeverAnnouncers.toc" not in names:
+              print("Addon TOC is missing from the package.", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Addon package is isolated: {len(names)} files; no companion tools.")
+          PY
+
+      - name: Upload Forever Announcers addon package
         uses: actions/upload-artifact@v7
         with:
           name: ForeverAnnouncers-${{ github.sha }}
-          path: |
-            dist/ForeverAnnouncers.zip
-            dist/ForeverAnnouncersPhase5Diagnostics.zip
+          path: dist/ForeverAnnouncers.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Phase 5 diagnostics separately
+        uses: actions/upload-artifact@v7
+        with:
+          name: ForeverAnnouncers-Phase5Diagnostics-${{ github.sha }}
+          path: dist/ForeverAnnouncersPhase5Diagnostics.zip
           if-no-files-found: error
           retention-days: 7
