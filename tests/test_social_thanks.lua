@@ -3,7 +3,7 @@ local WoWMocks = require("support.wow_mocks")
 
 TestSocialThanks = {}
 
-local function makeAura(id, spellID, name, casterGUID, duration, isPlayerSource)
+local function makeAura(id, spellID, name, casterGUID, duration, fromLocalPlayerOrPet)
     return {
         auraInstanceID = id,
         spellId = spellID,
@@ -11,7 +11,7 @@ local function makeAura(id, spellID, name, casterGUID, duration, isPlayerSource)
         duration = duration or 1800,
         isHelpful = true,
         helpful = true,
-        isFromPlayerOrPlayerPet = isPlayerSource ~= false,
+        isFromPlayerOrPlayerPet = fromLocalPlayerOrPet == true,
         casterGUID = casterGUID
     }
 end
@@ -133,8 +133,8 @@ function TestSocialThanks.test_unknown_or_non_player_casters_are_ignored()
     addPlayer(env, knownGUID, "KnownPlayer", "PRIEST")
 
     applyAuras(env, {
-        makeAura(501, 21562, "Player Buff", nil, 1800, true),
-        makeAura(502, 1459, "Pet or Totem Aura", knownGUID, 1800, false)
+        makeAura(501, 21562, "Player Buff", nil),
+        makeAura(502, 1459, "NPC or Totem Aura", "Creature-0-0006")
     })
     flush(env)
 
@@ -262,4 +262,52 @@ function TestSocialThanks.test_preview_and_settings_slash_command_are_registered
 
     luaunit.assertTrue(env.registeredSlashCommands["/FTHANKS"] ~= nil)
     luaunit.assertTrue(env:runSlashCommand("/fthanks"))
+end
+
+function TestSocialThanks.test_self_applied_auras_are_not_thanked()
+    local env = newSocialEnv()
+    local playerGUID = "Player-0-0001"
+    addPlayer(env, playerGUID, "MyCharacter", "MAGE")
+
+    applyAuras(env, {
+        makeAura(1301, 1459, "Arcane Intellect", playerGUID, 1800, true)
+    })
+    flush(env)
+
+    luaunit.assertEquals(#env.chatMessages, 0)
+end
+
+function TestSocialThanks.test_combined_whisper_and_targeted_emote()
+    local env = newSocialEnv({ sendEmote = true, emote = "THANK" })
+    local casterGUID = "Player-0-0014"
+    addPlayer(env, casterGUID, "HelpfulPriest", "PRIEST")
+
+    applyAuras(env, {
+        makeAura(1401, 21562, "Power Word: Fortitude", casterGUID)
+    })
+    flush(env)
+
+    luaunit.assertEquals(#env.chatMessages, 1)
+    luaunit.assertEquals(env.chatMessages[1].target, "HelpfulPriest")
+    luaunit.assertEquals(#env.emoteActions, 1)
+    luaunit.assertEquals(env.emoteActions[1].emote, "THANK")
+    luaunit.assertEquals(env.emoteActions[1].target, "HelpfulPriest")
+end
+
+function TestSocialThanks.test_cross_realm_player_is_whispered_using_full_name()
+    local env = newSocialEnv()
+    local casterGUID = "Player-0-0015"
+    env:setPlayerInfo(casterGUID, {
+        name = "OtherPlayer",
+        realmName = "OtherRealm",
+        class = "DRUID"
+    })
+
+    applyAuras(env, {
+        makeAura(1501, 1126, "Mark of the Wild", casterGUID)
+    })
+    flush(env)
+
+    luaunit.assertEquals(#env.chatMessages, 1)
+    luaunit.assertEquals(env.chatMessages[1].target, "OtherPlayer-OtherRealm")
 end
