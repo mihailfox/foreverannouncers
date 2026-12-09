@@ -264,7 +264,7 @@ local function ToggleMinimapDropdown(owner)
 
     if not dropdownMenu then
         dropdownMenu = CreateFrame("Frame", "ForeverAnnouncersDropdown", UIParent, "BackdropTemplate")
-        dropdownMenu:SetSize(245, 245)
+        dropdownMenu:SetSize(245, 285)
         dropdownMenu:SetFrameStrata("DIALOG")
         dropdownMenu:SetClampedToScreen(true)
         dropdownMenu:SetBackdrop({
@@ -352,7 +352,11 @@ local function ToggleMinimapDropdown(owner)
             if NS.buffCategoryID then Settings.OpenToCategory(NS.buffCategoryID) end
         end)
 
-        AddMenuBtn(-210, "Social Thanks (/fthanks)", function()
+        AddMenuBtn(-210, "Loss of Control (/floc)", function()
+            if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
+        end)
+
+        AddMenuBtn(-236, "Social Thanks (/fthanks)", function()
             if NS.socialThanksCategoryID then Settings.OpenToCategory(NS.socialThanksCategoryID) end
         end)
 
