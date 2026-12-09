@@ -4,18 +4,26 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing version tag to publish (for example v1.4.1)"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: curseforge-${{ github.ref }}
+  group: curseforge-${{ inputs.release_tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
   validate:
     name: Validate and package addon
     uses: ./.github/workflows/ci.yml
+    with:
+      source_ref: ${{ inputs.release_tag || github.ref }}
     permissions:
       contents: read
 
@@ -31,7 +39,7 @@ jobs:
       - name: Check out tagged source and history
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ inputs.release_tag || github.ref }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -76,7 +84,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.release_tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
           if [[ "${TAG}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.[0-9]+)?$ ]]; then
             TAG_VERSION="${BASH_REMATCH[1]}"
             if [[ "${TAG}" == *-beta.* ]]; then
@@ -111,11 +123,13 @@ jobs:
 
       - name: Generate CurseForge changelog
         id: changelog
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
 
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${RELEASE_TAG}"
           if PREVIOUS_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null)"; then
             CHANGELOG="$(git log --no-merges --format='- %s (%h)' "${PREVIOUS_TAG}..${TAG}")"
           else
