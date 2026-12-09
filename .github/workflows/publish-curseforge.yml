@@ -1,0 +1,153 @@
+name: Publish to CurseForge
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curseforge-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate and package addon
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    name: Upload release to CurseForge
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out tagged source and history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download validated addon package
+        uses: actions/download-artifact@v7
+        with:
+          name: ForeverAnnouncers-${{ github.sha }}
+          path: dist
+
+      - name: Validate release tag and addon version
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "${TAG}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.[0-9]+)?$ ]]; then
+            TAG_VERSION="${BASH_REMATCH[1]}"
+            if [[ "${TAG}" == *-beta.* ]]; then
+              RELEASE_TYPE="beta"
+            else
+              RELEASE_TYPE="release"
+            fi
+          else
+            echo "Unsupported tag '${TAG}'. Expected vX.Y.Z or vX.Y.Z-beta.N."
+            exit 1
+          fi
+
+          TOC_VERSION="$(sed -nE 's/^## Version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$/\1/p' ForeverAnnouncers.toc | head -n 1)"
+          if [[ -z "${TOC_VERSION}" ]]; then
+            echo "Could not read a semantic version from ForeverAnnouncers.toc."
+            exit 1
+          fi
+          if [[ "${TAG_VERSION}" != "${TOC_VERSION}" ]]; then
+            echo "Tag version ${TAG_VERSION} does not match TOC version ${TOC_VERSION}."
+            echo "Update ## Version in ForeverAnnouncers.toc before tagging."
+            exit 1
+          fi
+
+          if [[ ! -s dist/ForeverAnnouncers.zip ]]; then
+            echo "Validated addon ZIP is missing or empty."
+            exit 1
+          fi
+
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${TAG_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "release_type=${RELEASE_TYPE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate CurseForge changelog
+        id: changelog
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="${{ steps.release.outputs.tag }}"
+          if PREVIOUS_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null)"; then
+            CHANGELOG="$(git log --no-merges --format='- %s (%h)' "${PREVIOUS_TAG}..${TAG}")"
+          else
+            CHANGELOG="$(git log --no-merges -n 20 --format='- %s (%h)' "${TAG}")"
+          fi
+
+          if [[ -z "${CHANGELOG}" ]]; then
+            CHANGELOG="Automated upload for ${TAG}."
+          fi
+
+          {
+            echo "body<<CHANGELOG_EOF"
+            echo "${CHANGELOG}"
+            echo "CHANGELOG_EOF"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Upload addon to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
+          CHANGELOG: ${{ steps.changelog.outputs.body }}
+          WOW_FOREVER_GAME_VERSION: "1.60.1"
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${CF_API_TOKEN}" ]]; then
+            echo "Missing GitHub Actions secret: CF_API_TOKEN."
+            exit 1
+          fi
+          if [[ ! "${CF_PROJECT_ID}" =~ ^[0-9]+$ ]]; then
+            echo "Missing or invalid GitHub Actions secret: CF_PROJECT_ID."
+            exit 1
+          fi
+
+          METADATA="$(jq -n \
+            --arg changelog "${CHANGELOG}" \
+            --arg releaseType "${RELEASE_TYPE}" \
+            --arg displayName "Forever Announcers ${RELEASE_TAG}" \
+            --arg gameVersion "${WOW_FOREVER_GAME_VERSION}" \
+            '{
+              changelog: $changelog,
+              changelogType: "markdown",
+              displayName: $displayName,
+              gameVersionNames: [$gameVersion],
+              releaseType: $releaseType
+            }')"
+
+          RESPONSE="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "X-Api-Token: ${CF_API_TOKEN}" \
+            --form-string "metadata=${METADATA}" \
+            --form "file=@dist/ForeverAnnouncers.zip;type=application/zip" \
+            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file")"
+
+          FILE_ID="$(printf '%s' "${RESPONSE}" | jq -r '.id // empty')"
+          if [[ -z "${FILE_ID}" ]]; then
+            echo "CurseForge did not return an uploaded file ID."
+            printf '%s\n' "${RESPONSE}"
+            exit 1
+          fi
+
+          echo "Uploaded ${RELEASE_TAG} to CurseForge."
+          echo "CurseForge file ID: ${FILE_ID}"
