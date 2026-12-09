@@ -100,13 +100,9 @@ local function ResolveCaster(aura)
         return nil
     end
 
-    if aura.isFromPlayerOrPlayerPet == false then
-        return nil
-    end
-    if IsSecret(aura.isFromPlayerOrPlayerPet) then
-        return nil
-    end
-
+    -- isFromPlayerOrPlayerPet is relative to the local player: true means
+    -- this character or its pet applied the aura. False does not mean the
+    -- caster is an NPC; it may be another player, so resolve the caster GUID.
     local casterGUID
     if C_UnitAuras and C_UnitAuras.GetAuraCasterGUID then
         local ok, value = pcall(C_UnitAuras.GetAuraCasterGUID, "player", aura.auraInstanceID)
@@ -139,9 +135,11 @@ local function ResolveCaster(aura)
         return nil
     end
 
-    local ok, _localizedClass, englishClass, _localizedRace, _englishRace,
-        _sex, playerName, realmName = pcall(GetPlayerInfoByGUID, casterGUID)
-    if not ok or IsSecret(playerName) or type(playerName) ~= "string" or playerName == "" then
+    local playerInfo = { pcall(GetPlayerInfoByGUID, casterGUID) }
+    local playerName = playerInfo[7]
+    local englishClass = playerInfo[3]
+    local realmName = playerInfo[8]
+    if not playerInfo[1] or IsSecret(playerName) or type(playerName) ~= "string" or playerName == "" then
         return nil
     end
 
@@ -237,13 +235,19 @@ local function DispatchThanks(pending, db)
     end
 
     local sent = false
-    if db.sendWhisper and C_ChatInfo and C_ChatInfo.SendChatMessage then
-        local ok = pcall(C_ChatInfo.SendChatMessage, message, "WHISPER", nil, pending.caster.whisperTarget)
-        sent = ok or sent
-    end
-
     if db.sendEmote and C_ChatInfo and C_ChatInfo.PerformEmote then
         local ok, result = pcall(C_ChatInfo.PerformEmote, db.emote, pending.caster.whisperTarget, true)
+        sent = (ok and result ~= false) or sent
+    end
+
+    if db.sendWhisper and C_ChatInfo and C_ChatInfo.SendChatMessage then
+        local ok, result = pcall(
+            C_ChatInfo.SendChatMessage,
+            message,
+            "WHISPER",
+            nil,
+            pending.caster.whisperTarget
+        )
         sent = (ok and result ~= false) or sent
     end
 
@@ -378,6 +382,7 @@ local function CreateOptionsPanel(db)
     enabledCB:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -14)
     enabledCB.Text:SetText("Enable automatic thank-you responses")
     enabledCB:SetChecked(db.enabled)
+    NS.socialThanksEnableCB = enabledCB
     enabledCB:SetScript("OnClick", function(self)
         db.enabled = self:GetChecked()
         activeAuras = nil
