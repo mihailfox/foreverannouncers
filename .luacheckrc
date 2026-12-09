@@ -10,6 +10,7 @@ globals = {
     "SLASH_FOREVERBUFF1",
     "SLASH_FOREVERDEBUFF1",
     "SLASH_FOREVERLOC1",
+    "SLASH_FATHANKS1",
     "SLASH_FA51",
     "SlashCmdList",
     "TestCoreSpellAlerts",
@@ -18,6 +19,7 @@ globals = {
     "TestLossOfControlProcessing",
     "TestPhase5Diagnostics",
     "TestModuleIntegration",
+    "TestSocialThanks",
 }
 
 -- WoW client API globals referenced by the addon.
@@ -27,6 +29,7 @@ read_globals = {
     "C_Secrets",
     "C_RestrictedActions",
     "C_LossOfControl",
+    "C_UnitAuras",
     "C_Timer",
     "CreateFrame",
     "GameFontHighlightSmall",
@@ -37,6 +40,7 @@ read_globals = {
     "GetTime",
     "GetTimePreciseSec",
     "GetBuildInfo",
+    "GetPlayerInfoByGUID",
     "InCombatLockdown",
     "IsInGroup",
     "IsInInstance",
@@ -50,8 +54,11 @@ read_globals = {
     "UnitAffectingCombat",
     "UnitClass",
     "UnitExists",
+    "UnitGUID",
     "UnitIsConnected",
     "UnitIsDeadOrGhost",
+    "UnitIsPlayer",
     "UnitIsUnit",
+    "UnitNameFromGUID",
     "issecretvalue",
 }
