@@ -369,15 +369,16 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Social Thanks"
+    local content = NS.CreateScrollableOptionsPanel(panel, 720)
 
     NS.CreateOptionsHeader(
-        panel,
+        content,
         "Social Thanks",
         "Automatically acknowledge players who apply helpful buffs while you are out of combat."
     )
 
     local general = NS.CreateOptionsCard(
-        panel,
+        content,
         "RESPONSE BEHAVIOR",
         "Choose how the addon responds and which players should be excluded.",
         82,
@@ -447,7 +448,7 @@ local function CreateOptionsPanel(db)
     ignoreGroupCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -125)
 
     local message = NS.CreateOptionsCard(
-        panel,
+        content,
         "WHISPER MESSAGE",
         "Customize the response. Multiple buffs from one player are combined into one message.",
         252,
@@ -479,7 +480,7 @@ local function CreateOptionsPanel(db)
     testButton:SetPoint("TOPRIGHT", message, "TOPRIGHT", -18, -51)
 
     local filters = NS.CreateOptionsCard(
-        panel,
+        content,
         "IGNORE FILTERS",
         "Enter comma-separated values. Player names are matched case-insensitively.",
         380,
@@ -515,7 +516,7 @@ local function CreateOptionsPanel(db)
     end)
 
     local timing = NS.CreateOptionsCard(
-        panel,
+        content,
         "TIMING",
         "Adjust filtering and response pacing.",
         538,
@@ -554,8 +555,6 @@ local function CreateOptionsPanel(db)
         function(value) db.responseDelay = value end
     )
     delaySlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 22, -108)
-
-    panel:SetHeight(720)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.socialThanksCategoryID = subCategory:GetID()
