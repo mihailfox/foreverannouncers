@@ -311,3 +311,49 @@ function TestSocialThanks.test_cross_realm_player_is_whispered_using_full_name()
     luaunit.assertEquals(#env.chatMessages, 1)
     luaunit.assertEquals(env.chatMessages[1].target, "OtherPlayer-OtherRealm")
 end
+
+function TestSocialThanks.test_pending_thanks_are_cancelled_on_world_transition()
+    local env = newSocialEnv()
+    local casterGUID = "Player-0-0016"
+    addPlayer(env, casterGUID, "DungeonPriest", "PRIEST")
+
+    applyAuras(env, {
+        makeAura(1601, 21562, "Power Word: Fortitude", casterGUID)
+    })
+
+    -- The normal response delay has not elapsed yet.
+    luaunit.assertEquals(#env.chatMessages, 0)
+    env:fire("PLAYER_ENTERING_WORLD")
+    flush(env)
+
+    luaunit.assertEquals(#env.chatMessages, 0)
+    luaunit.assertEquals(#env.emoteActions, 0)
+end
+
+function TestSocialThanks.test_aura_update_during_world_transition_is_seeded_not_thanked()
+    local env = newSocialEnv()
+    local casterGUID = "Player-0-0017"
+    addPlayer(env, casterGUID, "DungeonDruid", "DRUID")
+
+    -- Simulate aura access being unavailable while the player is still in the
+    -- dungeon. This clears the current aura snapshot.
+    env:setPlayerState(true, false)
+    env:setAuraDataRestricted(true)
+    applyAuras(env, {
+        makeAura(1701, 1126, "Mark of the Wild", casterGUID)
+    })
+
+    env:setPlayerState(false, false)
+    env:setAuraDataRestricted(false)
+    env:fire("PLAYER_ENTERING_WORLD")
+
+    -- UNIT_AURA can arrive before the delayed post-load baseline scan.
+    applyAuras(env, {
+        makeAura(1702, 1126, "Mark of the Wild", casterGUID)
+    })
+
+    flush(env)
+
+    luaunit.assertEquals(#env.chatMessages, 0)
+    luaunit.assertEquals(#env.emoteActions, 0)
+end
