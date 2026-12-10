@@ -303,16 +303,17 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Missing Buffs"
+    local content = NS.CreateScrollableOptionsPanel(panel, 680)
 
     local _, playerClass = UnitClass("player")
     NS.CreateOptionsHeader(
-        panel,
+        content,
         "Missing Buffs",
         "Request useful group buffs based on your class and party composition. Current character: " .. (playerClass or "Unknown") .. "."
     )
 
     local general = NS.CreateOptionsCard(
-        panel,
+        content,
         "AUTOMATIC REQUESTS",
         "Requests run out of combat. Use the actions to check immediately or test your output.",
         82,
@@ -351,7 +352,7 @@ local function CreateOptionsPanel(db)
     resetBtn:SetPoint("LEFT", testBtn, "RIGHT", 8, 0)
 
     local priority = NS.CreateOptionsCard(
-        panel,
+        content,
         "BUFF PRIORITIES",
         "Click each mode to cycle Auto → Force On → Off. Auto follows the group-composition recommendations.",
         188,
@@ -387,7 +388,7 @@ local function CreateOptionsPanel(db)
     end
 
     local delivery = NS.CreateOptionsCard(
-        panel,
+        content,
         "DELIVERY & MESSAGE",
         "Set the minimum check delay, destination channel, and announcement format.",
         470,
@@ -422,8 +423,6 @@ local function CreateOptionsPanel(db)
     tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -20)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
     tplHint:SetWidth(540)
-
-    panel:SetHeight(680)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.buffCategoryID = subCategory:GetID()
