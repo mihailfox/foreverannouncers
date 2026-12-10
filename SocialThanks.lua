@@ -382,7 +382,7 @@ local function CreateOptionsPanel(db)
         "RESPONSE BEHAVIOR",
         "Choose how the addon responds and which players should be excluded.",
         82,
-        158
+        184
     )
 
     local enabledCB = NS.CreateOptionsCheckbox(
@@ -416,7 +416,7 @@ local function CreateOptionsPanel(db)
         db.sendEmote,
         function(value) db.sendEmote = value end
     )
-    emoteCB:SetPoint("TOPLEFT", general, "TOPLEFT", 340, -88)
+    emoteCB:SetPoint("TOPLEFT", general, "TOP", 0, -88)
 
     local emoteIndex = 1
     for index, emote in ipairs(EMOTES) do
@@ -436,7 +436,7 @@ local function CreateOptionsPanel(db)
         db.emote = EMOTES[emoteIndex].token
         RefreshEmoteButton()
     end)
-    emoteButton:SetPoint("LEFT", emoteCB.Text, "RIGHT", 12, 0)
+    emoteButton:SetPoint("TOPLEFT", general, "TOP", 0, -119)
     RefreshEmoteButton()
 
     local ignoreGroupCB = NS.CreateOptionsCheckbox(
@@ -445,7 +445,7 @@ local function CreateOptionsPanel(db)
         db.ignoreGroupMembers,
         function(value) db.ignoreGroupMembers = value end
     )
-    ignoreGroupCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -125)
+    ignoreGroupCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -151)
 
     local message = NS.CreateOptionsCard(
         content,
@@ -462,11 +462,11 @@ local function CreateOptionsPanel(db)
         db.template,
         DEFAULT_TEMPLATE,
         function(value) db.template = value end,
-        365
+        290
     )
     templateLabel:SetPoint("TOPLEFT", message, "TOPLEFT", 18, -53)
     templateBox:SetPoint("TOPLEFT", templateLabel, "BOTTOMLEFT", 4, -6)
-    templateHint:SetWidth(470)
+    templateHint:SetWidth(390)
     templateHint:SetText("One message per player; buffs received together are combined.")
 
     local testButton = NS.CreateOptionsButton(message, "Preview Message", 125, function()
@@ -491,7 +491,7 @@ local function CreateOptionsPanel(db)
     ignoreLabel:SetPoint("TOPLEFT", filters, "TOPLEFT", 18, -55)
     ignoreLabel:SetText("Ignored player names")
     local ignoreBox = CreateFrame("EditBox", nil, filters, "InputBoxTemplate")
-    ignoreBox:SetSize(260, 22)
+    ignoreBox:SetSize(230, 22)
     ignoreBox:SetAutoFocus(false)
     ignoreBox:SetText(db.ignorePlayers or "")
     ignoreBox:SetCursorPosition(0)
@@ -502,10 +502,10 @@ local function CreateOptionsPanel(db)
     end)
 
     local spellIgnoreLabel = filters:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    spellIgnoreLabel:SetPoint("TOPLEFT", filters, "TOPLEFT", 350, -55)
+    spellIgnoreLabel:SetPoint("TOPLEFT", filters, "TOP", 0, -55)
     spellIgnoreLabel:SetText("Ignored spell IDs")
     local spellIgnoreBox = CreateFrame("EditBox", nil, filters, "InputBoxTemplate")
-    spellIgnoreBox:SetSize(260, 22)
+    spellIgnoreBox:SetSize(230, 22)
     spellIgnoreBox:SetAutoFocus(false)
     spellIgnoreBox:SetText(db.ignoreSpellIDs or "")
     spellIgnoreBox:SetCursorPosition(0)
@@ -543,7 +543,7 @@ local function CreateOptionsPanel(db)
         db.playerCooldown,
         function(value) db.playerCooldown = value end
     )
-    cooldownSlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 340, -56)
+    cooldownSlider:SetPoint("TOPLEFT", timing, "TOP", 0, -56)
 
     local delaySlider = NS.CreateSlider(
         timing,
