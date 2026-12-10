@@ -368,7 +368,7 @@ function NS.CreateScrollableOptionsPanel(panel, contentHeight)
         end
     end
 
-    scrollFrame:SetScript("OnSizeChanged", UpdateContentWidth)
+    scrollFrame:HookScript("OnSizeChanged", UpdateContentWidth)
     UpdateContentWidth(scrollFrame, scrollFrame:GetWidth())
 
     scrollFrame:SetScript("OnMouseWheel", function(self, delta)
