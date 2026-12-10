@@ -46,6 +46,26 @@ function Widget:SetText(value)
     self.text = value
 end
 
+function Widget:SetTexture(value)
+    self.texture = value
+end
+
+function Widget:SetTexCoord(...)
+    self.texCoord = { ... }
+end
+
+function Widget:SetVertexColor(...)
+    self.vertexColor = { ... }
+end
+
+function Widget:SetTextColor(...)
+    self.textColor = { ... }
+end
+
+function Widget:SetWordWrap(value)
+    self.wordWrap = value
+end
+
 function Widget:GetText()
     return self.text
 end

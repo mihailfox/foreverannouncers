@@ -99,77 +99,147 @@ local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Loss of Control"
 
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Loss of Control")
+    NS.CreateOptionsHeader(
+        panel,
+        "Loss of Control",
+        "Announce stuns, fears, roots, silences, and other crowd-control effects affecting you."
+    )
 
-    local enableCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    enableCB:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-    enableCB.Text:SetText("Enable Loss of Control Announcements")
-    enableCB:SetChecked(db.enabled)
-    enableCB:SetScript("OnClick", function(self) db.enabled = self:GetChecked() end)
+    local general = NS.CreateOptionsCard(
+        panel,
+        "ANNOUNCEMENTS",
+        "Enable loss-of-control alerts and preview the message sent to your group.",
+        82,
+        92
+    )
+
+    local enableCB = NS.CreateOptionsCheckbox(
+        general,
+        "Enable Loss of Control Announcements",
+        db.enabled,
+        function(value) db.enabled = value end
+    )
+    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -52)
     NS.locEnableCB = enableCB
 
-    local testBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    testBtn:SetSize(110, 22)
-    testBtn:SetPoint("LEFT", enableCB.Text, "RIGHT", 24, 0)
-    testBtn:SetText("Test Alert")
-    testBtn:SetScript("OnClick", function()
-        local msg = FormatLOCMessage(db.dispelTemplate, DEFAULT_DISPEL_CC_TEMPLATE, "Polymorph", "INCAPACITATE", 8.0, "Magic")
+    local testBtn = NS.CreateOptionsButton(general, "Test Alert", 110, function()
+        local msg = FormatLOCMessage(
+            db.dispelTemplate,
+            DEFAULT_DISPEL_CC_TEMPLATE,
+            "Polymorph",
+            "INCAPACITATE",
+            8.0,
+            "Magic"
+        )
         NS.SendAlert(msg, db.channel, true)
     end)
+    testBtn:SetPoint("LEFT", enableCB.Text, "RIGHT", 18, 0)
 
-    local dispellableOnlyCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    dispellableOnlyCB:SetPoint("TOPLEFT", enableCB, "BOTTOMLEFT", 16, -4)
-    dispellableOnlyCB.Text:SetText("Only announce if caused by a dispellable debuff (Magic/Curse/Poison/Disease)")
-    dispellableOnlyCB:SetChecked(db.onlyDispellable)
-    dispellableOnlyCB:SetScript("OnClick", function(self) db.onlyDispellable = self:GetChecked() end)
+    local categories = NS.CreateOptionsCard(
+        panel,
+        "CONTROL TYPES",
+        "Select the effects to announce. Enable the dispellable-only filter to ignore effects without a matching dispellable debuff.",
+        184,
+        250
+    )
 
-    local anchor = dispellableOnlyCB
-    for _, cat in ipairs(LOC_CATEGORIES) do
-        local cb = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-        cb:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
-        cb.Text:SetText("Announce " .. cat.label)
-        cb:SetChecked(db.types[cat.key])
-        cb:SetScript("OnClick", function(self) db.types[cat.key] = self:GetChecked() end)
-        anchor = cb
+    local dispellableOnlyCB = NS.CreateOptionsCheckbox(
+        categories,
+        "Only announce controls caused by a dispellable debuff (Magic / Curse / Poison / Disease)",
+        db.onlyDispellable,
+        function(value) db.onlyDispellable = value end
+    )
+    dispellableOnlyCB:SetPoint("TOPLEFT", categories, "TOPLEFT", 18, -53)
+
+    local categoryLabels = {
+        "Stuns (Hammer of Justice, Cheap Shot)",
+        "Fear / horror (Psychic Scream, Fear)",
+        "Incapacitate (Polymorph, Sap, Freeze)",
+        "Charm / mind control / possess",
+        "Roots (Frost Nova, Entangling Roots)",
+        "Silence / pacify / disarm"
+    }
+
+    for index, category in ipairs(LOC_CATEGORIES) do
+        local categoryKey = category.key
+        local column = index % 2 == 1 and 18 or 340
+        local row = math.floor((index - 1) / 2)
+        local checkbox = NS.CreateOptionsCheckbox(
+            categories,
+            categoryLabels[index] or category.label,
+            db.types[categoryKey],
+            function(value) db.types[categoryKey] = value end
+        )
+        checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", column, -91 - (row * 43))
+        checkbox.Text:SetWidth(278)
+        checkbox.Text:SetWordWrap(false)
     end
 
-    local chanLabel = NS.CreateChannelSelector(panel, db.channel, function(val)
-        db.channel = val
-    end)
-    chanLabel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", -16, -10)
-
-    local slider = NS.CreateSlider(panel, "Minimum Duration", 0.0, 10.0, 0.5, db.minDuration, function(val)
-        db.minDuration = val
-    end)
-    slider:SetPoint("TOPLEFT", chanLabel, "BOTTOMLEFT", 4, -22)
-
-    local dispelTplLabel, dispelTplBox = NS.CreateTemplateBox(
+    local delivery = NS.CreateOptionsCard(
         panel,
-        "Dispellable CC Template (tells Healer/Mage/Druid to dispel):",
+        "THRESHOLD & DELIVERY",
+        "Ignore very short controls and choose the chat channel for announcements.",
+        448,
+        100
+    )
+
+    local slider = NS.CreateSlider(
+        delivery,
+        "Minimum Duration",
+        0.0,
+        10.0,
+        0.5,
+        db.minDuration,
+        function(value) db.minDuration = value end
+    )
+    slider:SetPoint("TOPLEFT", delivery, "TOPLEFT", 22, -56)
+
+    local chanLabel = NS.CreateChannelSelector(delivery, db.channel, function(value)
+        db.channel = value
+    end)
+    chanLabel:SetPoint("LEFT", slider, "RIGHT", 22, 0)
+
+    local templates = NS.CreateOptionsCard(
+        panel,
+        "MESSAGE TEMPLATES",
+        "Use separate messages for effects that can and cannot be dispelled.",
+        564,
+        190
+    )
+
+    local dispelTplLabel, dispelTplBox, dispelTplHint = NS.CreateTemplateBox(
+        templates,
+        "Dispellable CC:",
         "Placeholders: {cc}, {type}, {duration}, {dispel}",
         db.dispelTemplate,
         DEFAULT_DISPEL_CC_TEMPLATE,
-        function(val) db.dispelTemplate = val end
+        function(value) db.dispelTemplate = value end,
+        205
     )
-    dispelTplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
-    dispelTplBox:SetPoint("TOPLEFT", dispelTplLabel, "BOTTOMLEFT", 4, -4)
+    dispelTplLabel:SetPoint("TOPLEFT", templates, "TOPLEFT", 18, -54)
+    dispelTplBox:SetPoint("TOPLEFT", dispelTplLabel, "BOTTOMLEFT", 4, -6)
+    dispelTplHint:SetWidth(280)
 
-    local tplLabel, tplBox = NS.CreateTemplateBox(
-        panel,
-        "Undispellable CC Template:",
-        "Used when CC cannot be dispelled (e.g., Physical stun)",
+    local tplLabel, tplBox, tplHint = NS.CreateTemplateBox(
+        templates,
+        "Undispellable / unknown CC:",
+        "Used when an effect has no confirmed dispel type.",
         db.template,
         DEFAULT_CC_TEMPLATE,
-        function(val) db.template = val end
+        function(value) db.template = value end,
+        205
     )
-    tplLabel:SetPoint("TOPLEFT", dispelTplBox, "BOTTOMLEFT", -4, -18)
-    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -4)
+    tplLabel:SetPoint("TOPLEFT", templates, "TOPLEFT", 350, -54)
+    tplLabel:SetWidth(280)
+    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
+    tplHint:SetWidth(280)
+
+    panel:SetHeight(790)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.locCategoryID = subCategory:GetID()
 end
+
 
 function NS.InitLOC()
     local db = NS.db.loc

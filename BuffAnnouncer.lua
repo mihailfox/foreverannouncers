@@ -305,79 +305,42 @@ local function CreateOptionsPanel(db)
     panel.name = "Missing Buffs"
 
     local _, playerClass = UnitClass("player")
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Missing Buffs (" .. (playerClass or "Auto") .. ")")
+    NS.CreateOptionsHeader(
+        panel,
+        "Missing Buffs",
+        "Request useful group buffs based on your class and party composition. Current character: " .. (playerClass or "Unknown") .. "."
+    )
 
-    local enableCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    enableCB:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-    enableCB.Text:SetText("Enable Automatic Requests (Out of Combat)")
-    enableCB:SetChecked(db.enabled)
-    enableCB:SetScript("OnClick", function(self)
-        db.enabled = self:GetChecked()
-    end)
+    local general = NS.CreateOptionsCard(
+        panel,
+        "AUTOMATIC REQUESTS",
+        "Requests run out of combat. Use the actions to check immediately or test your output.",
+        82,
+        94
+    )
+
+    local enableCB = NS.CreateOptionsCheckbox(
+        general,
+        "Enable Automatic Requests (Out of Combat)",
+        db.enabled,
+        function(value) db.enabled = value end
+    )
+    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -52)
     NS.buffEnableCB = enableCB
 
-    local checkNowBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    checkNowBtn:SetSize(115, 22)
-    checkNowBtn:SetPoint("LEFT", enableCB.Text, "RIGHT", 14, 0)
-    checkNowBtn:SetText("Check Now")
-    checkNowBtn:SetScript("OnClick", function()
+    local modeButtons = {}
+    local checkNowBtn = NS.CreateOptionsButton(general, "Check Now", 100, function()
         CheckAndRequestBuffs(db, true)
     end)
+    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -310, -49)
 
-    local testBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    testBtn:SetSize(95, 22)
-    testBtn:SetPoint("LEFT", checkNowBtn, "RIGHT", 6, 0)
-    testBtn:SetText("Test Alert")
-    testBtn:SetScript("OnClick", function()
+    local testBtn = NS.CreateOptionsButton(general, "Test Alert", 96, function()
         local msg = FormatBuffMessage(db.template, "Fortitude, Blessing of Kings")
         NS.SendAlert(msg, db.channel, true)
     end)
+    testBtn:SetPoint("LEFT", checkNowBtn, "RIGHT", 8, 0)
 
-    local resetBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    resetBtn:SetSize(100, 22)
-    resetBtn:SetPoint("LEFT", testBtn, "RIGHT", 6, 0)
-    resetBtn:SetText("Reset Auto")
-
-    local modeButtons = {}
-    local col1Anchor = enableCB
-    local col2Anchor = nil
-    for i, buff in ipairs(ALL_BUFFS) do
-        local rowBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-        rowBtn:SetSize(88, 20)
-
-        if i <= 6 then
-            rowBtn:SetPoint("TOPLEFT", col1Anchor, "BOTTOMLEFT", i == 1 and 8 or 0, -5)
-            col1Anchor = rowBtn
-        else
-            if i == 7 then
-                rowBtn:SetPoint("TOPLEFT", enableCB, "BOTTOMLEFT", 310, -5)
-            else
-                rowBtn:SetPoint("TOPLEFT", col2Anchor, "BOTTOMLEFT", 0, -5)
-            end
-            col2Anchor = rowBtn
-        end
-
-        local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        label:SetPoint("LEFT", rowBtn, "RIGHT", 8, 0)
-        label:SetText(buff.label)
-
-        local function RefreshButton()
-            local mode = db.overrides[buff.key] or "AUTO"
-            rowBtn:SetText(MODE_LABELS[mode])
-        end
-
-        rowBtn:SetScript("OnClick", function()
-            db.overrides[buff.key] = CycleMode(db.overrides[buff.key] or "AUTO")
-            RefreshButton()
-        end)
-
-        RefreshButton()
-        table.insert(modeButtons, RefreshButton)
-    end
-
-    resetBtn:SetScript("OnClick", function()
+    local resetBtn = NS.CreateOptionsButton(general, "Reset Auto", 100, function()
         for _, buff in ipairs(ALL_BUFFS) do
             db.overrides[buff.key] = "AUTO"
         end
@@ -385,28 +348,87 @@ local function CreateOptionsPanel(db)
             refresh()
         end
     end)
+    resetBtn:SetPoint("LEFT", testBtn, "RIGHT", 8, 0)
 
-    local slider = NS.CreateSlider(panel, "Minimum Duration (Check Delay)", 0.5, 10.0, 0.5, db.minDuration,
-        function(val)
-            db.minDuration = val
+    local priority = NS.CreateOptionsCard(
+        panel,
+        "BUFF PRIORITIES",
+        "Click each mode to cycle Auto → Force On → Off. Auto follows the group-composition recommendations.",
+        188,
+        264
+    )
+
+    for index, buff in ipairs(ALL_BUFFS) do
+        local buffKey = buff.key
+        local buffLabel = buff.label
+        local columnX = index <= 6 and 18 or 340
+        local row = index <= 6 and index or (index - 6)
+        local rowButton
+        local function RefreshButton()
+            local mode = db.overrides[buffKey] or "AUTO"
+            rowButton:SetText(MODE_LABELS[mode] or MODE_LABELS.AUTO)
+        end
+
+        rowButton = NS.CreateOptionsButton(priority, "", 92, function()
+            db.overrides[buffKey] = CycleMode(db.overrides[buffKey] or "AUTO")
+            RefreshButton()
         end)
-    slider:SetPoint("TOPLEFT", col1Anchor, "BOTTOMLEFT", 0, -22)
+        rowButton:SetSize(92, 24)
+        rowButton:SetPoint("TOPLEFT", priority, "TOPLEFT", columnX, -55 - ((row - 1) * 32))
 
-    local chanLabel = NS.CreateChannelSelector(panel, db.channel, function(val)
-        db.channel = val
+        local label = priority:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        label:SetPoint("LEFT", rowButton, "RIGHT", 8, 0)
+        label:SetWidth(205)
+        label:SetJustifyH("LEFT")
+        label:SetText(buffLabel)
+
+        RefreshButton()
+        table.insert(modeButtons, RefreshButton)
+    end
+
+    local delivery = NS.CreateOptionsCard(
+        panel,
+        "DELIVERY & MESSAGE",
+        "Set the minimum check delay, destination channel, and announcement format.",
+        470,
+        174
+    )
+
+    local slider = NS.CreateSlider(
+        delivery,
+        "Minimum Duration (Check Delay)",
+        0.5,
+        10.0,
+        0.5,
+        db.minDuration,
+        function(value) db.minDuration = value end
+    )
+    slider:SetPoint("TOPLEFT", delivery, "TOPLEFT", 22, -56)
+
+    local chanLabel = NS.CreateChannelSelector(delivery, db.channel, function(value)
+        db.channel = value
     end)
-    chanLabel:SetPoint("LEFT", slider, "RIGHT", 24, 0)
+    chanLabel:SetPoint("LEFT", slider, "RIGHT", 22, 0)
 
-    local tplLabel, tplBox = NS.CreateTemplateBox(panel, "Message Template:",
-        "Placeholders: {buffs} = Comma-separated list of missing buffs", db.template, DEFAULT_TEMPLATE, function(val)
-            db.template = val
-        end)
-    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -22)
+    local tplLabel, tplBox, tplHint = NS.CreateTemplateBox(
+        delivery,
+        "Message Template:",
+        "Placeholder: {buffs} = comma-separated list of missing buffs",
+        db.template,
+        DEFAULT_TEMPLATE,
+        function(value) db.template = value end,
+        390
+    )
+    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -20)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
+    tplHint:SetWidth(540)
+
+    panel:SetHeight(680)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.buffCategoryID = subCategory:GetID()
 end
+
 
 function NS.InitBuffs()
     local db = NS.db.buffs
