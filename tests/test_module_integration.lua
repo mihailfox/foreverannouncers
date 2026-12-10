@@ -259,3 +259,60 @@ function TestModuleIntegration.test_all_announcer_option_pages_have_functional_v
         )
     end
 end
+
+function TestModuleIntegration.test_options_cards_have_consistent_padding_and_vertical_gaps()
+    local env = WoWMocks.new({
+        debuffs = true,
+        buffs = true,
+        loc = true,
+        socialThanks = true
+    })
+
+    local cardsByParent = {}
+    local cardCount = 0
+
+    for _, frame in ipairs(env.frames) do
+        if frame.frameType == "Frame" and frame.template == "BackdropTemplate" then
+            local topLeft
+            local topRight
+            for _, point in ipairs(frame.points or {}) do
+                if point[2] == frame.parent and point[1] == "TOPLEFT" then
+                    topLeft = point
+                elseif point[2] == frame.parent and point[1] == "TOPRIGHT" then
+                    topRight = point
+                end
+            end
+
+            if topLeft and topRight then
+                cardCount = cardCount + 1
+                luaunit.assertEquals(topLeft[4], 18)
+                luaunit.assertEquals(topRight[4], -18)
+
+                cardsByParent[frame.parent] = cardsByParent[frame.parent] or {}
+                table.insert(cardsByParent[frame.parent], {
+                    top = -(topLeft[5] or 0),
+                    height = frame.height or 0
+                })
+            end
+        end
+    end
+
+    luaunit.assertEquals(cardCount, 16)
+
+    local parentCount = 0
+    for _, cards in pairs(cardsByParent) do
+        if #cards > 1 then
+            parentCount = parentCount + 1
+            table.sort(cards, function(left, right)
+                return left.top < right.top
+            end)
+
+            for index = 1, #cards - 1 do
+                local gap = cards[index + 1].top - cards[index].top - cards[index].height
+                luaunit.assertTrue(gap >= 20, "Options cards must have at least 20 px between them")
+            end
+        end
+    end
+
+    luaunit.assertEquals(parentCount, 5)
+end
