@@ -144,6 +144,22 @@ function Widget:SetVerticalScroll(value)
     self.verticalScroll = value
 end
 
+function Widget:GetVerticalScroll()
+    return self.verticalScroll or 0
+end
+
+function Widget:GetVerticalScrollRange()
+    return math.max(0, (self.scrollChild and self.scrollChild.height or 0) - (self.height or 0))
+end
+
+function Widget:GetHeight()
+    return self.height or 0
+end
+
+function Widget:EnableMouseWheel(value)
+    self.mouseWheelEnabled = value
+end
+
 function Widget:SetMovable(value)
     self.movable = value
 end
