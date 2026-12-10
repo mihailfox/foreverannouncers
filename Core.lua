@@ -621,21 +621,25 @@ local function CreateParentPanel(minimapDB)
         166
     )
 
-    local function AddNavigationButton(text, x, y, categoryGetter)
+    local function AddNavigationButton(text, column, y, categoryGetter)
         local button = NS.CreateOptionsButton(navigation, text, 270, function()
             local categoryID = categoryGetter()
             if categoryID then
                 Settings.OpenToCategory(categoryID)
             end
         end)
-        button:SetPoint("TOPLEFT", navigation, "TOPLEFT", x, y)
+        if column == "right" then
+            button:SetPoint("TOPLEFT", navigation, "TOP", 0, y)
+        else
+            button:SetPoint("TOPLEFT", navigation, "TOPLEFT", 18, y)
+        end
         return button
     end
 
-    AddNavigationButton("Debuff Announcer", 18, -55, function() return NS.debuffCategoryID end)
-    AddNavigationButton("Missing Buffs", 334, -55, function() return NS.buffCategoryID end)
-    AddNavigationButton("Loss of Control", 18, -105, function() return NS.locCategoryID end)
-    AddNavigationButton("Social Thanks", 334, -105, function() return NS.socialThanksCategoryID end)
+    AddNavigationButton("Debuff Announcer", "left", -55, function() return NS.debuffCategoryID end)
+    AddNavigationButton("Missing Buffs", "right", -55, function() return NS.buffCategoryID end)
+    AddNavigationButton("Loss of Control", "left", -105, function() return NS.locCategoryID end)
+    AddNavigationButton("Social Thanks", "right", -105, function() return NS.socialThanksCategoryID end)
 
     local utility = NS.CreateOptionsCard(
         panel,
