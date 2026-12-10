@@ -277,7 +277,7 @@ local function CreateOptionsPanel(db)
     local order = { "Magic", "Curse", "Poison", "Disease" }
     for index, dType in ipairs(order) do
         local dispelType = dType
-        local column = index % 2 == 1 and 18 or 330
+        local isRightColumn = index % 2 == 0
         local row = math.floor((index - 1) / 2)
         local checkbox = NS.CreateOptionsCheckbox(
             types,
@@ -285,7 +285,11 @@ local function CreateOptionsPanel(db)
             db.types[dispelType],
             function(value) db.types[dispelType] = value end
         )
-        checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", column, -54 - (row * 34))
+        if isRightColumn then
+            checkbox:SetPoint("TOPLEFT", types, "TOP", 0, -54 - (row * 34))
+        else
+            checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", 18, -54 - (row * 34))
+        end
     end
 
     local message = NS.CreateOptionsCard(
