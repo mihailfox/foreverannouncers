@@ -27,6 +27,18 @@ function Widget:SetScript(scriptName, callback)
     self.scripts[scriptName] = callback
 end
 
+function Widget:HookScript(scriptName, callback)
+    local previous = self.scripts[scriptName]
+    if previous then
+        self.scripts[scriptName] = function(...)
+            previous(...)
+            callback(...)
+        end
+    else
+        self.scripts[scriptName] = callback
+    end
+end
+
 function Widget.CreateFontString(_self)
     return newWidget()
 end
