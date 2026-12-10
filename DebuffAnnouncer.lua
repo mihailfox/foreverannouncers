@@ -229,7 +229,7 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Debuffs"
-    local content = NS.CreateScrollableOptionsPanel(panel, 560)
+    local content = NS.CreateScrollableOptionsPanel(panel, 650)
 
     NS.CreateOptionsHeader(
         content,
@@ -241,8 +241,8 @@ local function CreateOptionsPanel(db)
         content,
         "ANNOUNCEMENTS",
         "Enable alerts, test the message, and choose where announcements are sent.",
-        82,
-        112
+        88,
+        136
     )
 
     local enableCB = NS.CreateOptionsCheckbox(
@@ -251,7 +251,7 @@ local function CreateOptionsPanel(db)
         db.enabled,
         function(value) db.enabled = value end
     )
-    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -51)
+    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
     NS.debuffEnableCB = enableCB
 
     local testBtn = NS.CreateOptionsButton(general, "Test Alert", 110, function()
@@ -264,14 +264,14 @@ local function CreateOptionsPanel(db)
         db.channel = value
         ProcessPendingDebuffs(db)
     end)
-    chanLabel:SetPoint("TOPLEFT", general, "TOPLEFT", 22, -82)
+    chanLabel:SetPoint("TOPLEFT", general, "TOPLEFT", 22, -98)
 
     local types = NS.CreateOptionsCard(
         content,
         "DISPEL TYPES",
         "Choose which dispel categories should trigger an announcement.",
-        208,
-        126
+        244,
+        158
     )
 
     local order = { "Magic", "Curse", "Poison", "Disease" }
@@ -286,9 +286,9 @@ local function CreateOptionsPanel(db)
             function(value) db.types[dispelType] = value end
         )
         if isRightColumn then
-            checkbox:SetPoint("TOPLEFT", types, "TOP", 0, -54 - (row * 34))
+            checkbox:SetPoint("TOPLEFT", types, "TOP", 12, -68 - (row * 44))
         else
-            checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", 18, -54 - (row * 34))
+            checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", 18, -68 - (row * 44))
         end
     end
 
@@ -296,8 +296,8 @@ local function CreateOptionsPanel(db)
         content,
         "THRESHOLD & MESSAGE",
         "Filter very short debuffs and customize the announcement text.",
-        348,
-        174
+        422,
+        190
     )
 
     local slider = NS.CreateSlider(
@@ -309,7 +309,7 @@ local function CreateOptionsPanel(db)
         db.minDuration,
         function(value) db.minDuration = value end
     )
-    slider:SetPoint("TOPLEFT", message, "TOPLEFT", 22, -56)
+    slider:SetPoint("TOPLEFT", message, "TOPLEFT", 22, -68)
 
     local tplLabel, tplBox, tplHint = NS.CreateTemplateBox(
         message,
@@ -320,8 +320,8 @@ local function CreateOptionsPanel(db)
         function(value) db.template = value end,
         390
     )
-    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
-    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
+    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -22)
+    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -8)
     tplHint:SetWidth(540)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)

@@ -103,7 +103,9 @@ function Widget:SetHeight(height)
     self.height = height
 end
 
-function Widget.SetPoint(_self)
+function Widget:SetPoint(...)
+    self.points = self.points or {}
+    table.insert(self.points, { ... })
 end
 
 function Widget:SetAutoFocus(value)

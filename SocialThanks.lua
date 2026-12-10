@@ -369,7 +369,7 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Social Thanks"
-    local content = NS.CreateScrollableOptionsPanel(panel, 750)
+    local content = NS.CreateScrollableOptionsPanel(panel, 870)
 
     NS.CreateOptionsHeader(
         content,
@@ -381,8 +381,8 @@ local function CreateOptionsPanel(db)
         content,
         "RESPONSE BEHAVIOR",
         "Choose how the addon responds and which players should be excluded.",
-        82,
-        184
+        88,
+        218
     )
 
     local enabledCB = NS.CreateOptionsCheckbox(
@@ -399,7 +399,7 @@ local function CreateOptionsPanel(db)
             end
         end
     )
-    enabledCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -52)
+    enabledCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
     NS.socialThanksEnableCB = enabledCB
 
     local whisperCB = NS.CreateOptionsCheckbox(
@@ -408,7 +408,7 @@ local function CreateOptionsPanel(db)
         db.sendWhisper,
         function(value) db.sendWhisper = value end
     )
-    whisperCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -88)
+    whisperCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -108)
 
     local emoteCB = NS.CreateOptionsCheckbox(
         general,
@@ -416,7 +416,7 @@ local function CreateOptionsPanel(db)
         db.sendEmote,
         function(value) db.sendEmote = value end
     )
-    emoteCB:SetPoint("TOPLEFT", general, "TOP", 0, -88)
+    emoteCB:SetPoint("TOPLEFT", general, "TOP", 12, -108)
 
     local emoteIndex = 1
     for index, emote in ipairs(EMOTES) do
@@ -436,7 +436,7 @@ local function CreateOptionsPanel(db)
         db.emote = EMOTES[emoteIndex].token
         RefreshEmoteButton()
     end)
-    emoteButton:SetPoint("TOPLEFT", general, "TOP", 0, -119)
+    emoteButton:SetPoint("TOPLEFT", general, "TOP", 12, -140)
     RefreshEmoteButton()
 
     local ignoreGroupCB = NS.CreateOptionsCheckbox(
@@ -445,14 +445,14 @@ local function CreateOptionsPanel(db)
         db.ignoreGroupMembers,
         function(value) db.ignoreGroupMembers = value end
     )
-    ignoreGroupCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -151)
+    ignoreGroupCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -174)
 
     local message = NS.CreateOptionsCard(
         content,
         "WHISPER MESSAGE",
         "Customize the response. Multiple buffs from one player are combined into one message.",
-        278,
-        116
+        326,
+        134
     )
 
     local templateLabel, templateBox, templateHint = NS.CreateTemplateBox(
@@ -464,8 +464,8 @@ local function CreateOptionsPanel(db)
         function(value) db.template = value end,
         290
     )
-    templateLabel:SetPoint("TOPLEFT", message, "TOPLEFT", 18, -53)
-    templateBox:SetPoint("TOPLEFT", templateLabel, "BOTTOMLEFT", 4, -6)
+    templateLabel:SetPoint("TOPLEFT", message, "TOPLEFT", 18, -66)
+    templateBox:SetPoint("TOPLEFT", templateLabel, "BOTTOMLEFT", 4, -8)
     templateHint:SetWidth(390)
     templateHint:SetText("One message per player; buffs received together are combined.")
 
@@ -477,39 +477,39 @@ local function CreateOptionsPanel(db)
         local preview = FormatThanks(db.template, previewCaster, { "Power Word: Fortitude" })
         print("|cff33ff99[Forever Announcers - Social Thanks]|r " .. preview)
     end)
-    testButton:SetPoint("TOPRIGHT", message, "TOPRIGHT", -18, -51)
+    testButton:SetPoint("TOPRIGHT", message, "TOPRIGHT", -18, -66)
 
     local filters = NS.CreateOptionsCard(
         content,
         "IGNORE FILTERS",
         "Enter comma-separated values. Player names are matched case-insensitively.",
-        406,
-        142
+        480,
+        160
     )
 
     local ignoreLabel = filters:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    ignoreLabel:SetPoint("TOPLEFT", filters, "TOPLEFT", 18, -55)
+    ignoreLabel:SetPoint("TOPLEFT", filters, "TOPLEFT", 18, -66)
     ignoreLabel:SetText("Ignored player names")
     local ignoreBox = CreateFrame("EditBox", nil, filters, "InputBoxTemplate")
     ignoreBox:SetSize(230, 22)
     ignoreBox:SetAutoFocus(false)
     ignoreBox:SetText(db.ignorePlayers or "")
     ignoreBox:SetCursorPosition(0)
-    ignoreBox:SetPoint("TOPLEFT", ignoreLabel, "BOTTOMLEFT", 4, -7)
+    ignoreBox:SetPoint("TOPLEFT", ignoreLabel, "BOTTOMLEFT", 4, -9)
     ignoreBox:SetScript("OnTextChanged", function(self)
         db.ignorePlayers = self:GetText()
         RefreshIgnoreLists(db)
     end)
 
     local spellIgnoreLabel = filters:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    spellIgnoreLabel:SetPoint("TOPLEFT", filters, "TOP", 0, -55)
+    spellIgnoreLabel:SetPoint("TOPLEFT", filters, "TOP", 12, -66)
     spellIgnoreLabel:SetText("Ignored spell IDs")
     local spellIgnoreBox = CreateFrame("EditBox", nil, filters, "InputBoxTemplate")
     spellIgnoreBox:SetSize(230, 22)
     spellIgnoreBox:SetAutoFocus(false)
     spellIgnoreBox:SetText(db.ignoreSpellIDs or "")
     spellIgnoreBox:SetCursorPosition(0)
-    spellIgnoreBox:SetPoint("TOPLEFT", spellIgnoreLabel, "BOTTOMLEFT", 4, -7)
+    spellIgnoreBox:SetPoint("TOPLEFT", spellIgnoreLabel, "BOTTOMLEFT", 4, -9)
     spellIgnoreBox:SetScript("OnTextChanged", function(self)
         db.ignoreSpellIDs = self:GetText()
         RefreshIgnoreLists(db)
@@ -519,8 +519,8 @@ local function CreateOptionsPanel(db)
         content,
         "TIMING",
         "Adjust filtering and response pacing.",
-        564,
-        148
+        660,
+        184
     )
 
     local minDurationSlider = NS.CreateSlider(
@@ -532,7 +532,7 @@ local function CreateOptionsPanel(db)
         db.minDuration,
         function(value) db.minDuration = value end
     )
-    minDurationSlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 22, -56)
+    minDurationSlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 22, -68)
 
     local cooldownSlider = NS.CreateSlider(
         timing,
@@ -543,7 +543,7 @@ local function CreateOptionsPanel(db)
         db.playerCooldown,
         function(value) db.playerCooldown = value end
     )
-    cooldownSlider:SetPoint("TOPLEFT", timing, "TOP", 0, -56)
+    cooldownSlider:SetPoint("TOPLEFT", timing, "TOP", 12, -68)
 
     local delaySlider = NS.CreateSlider(
         timing,
@@ -554,7 +554,7 @@ local function CreateOptionsPanel(db)
         db.responseDelay,
         function(value) db.responseDelay = value end
     )
-    delaySlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 22, -108)
+    delaySlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 22, -130)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.socialThanksCategoryID = subCategory:GetID()

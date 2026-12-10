@@ -229,11 +229,11 @@ function NS.CreateTemplateBox(parent, labelText, hintText, initialText, defaultT
 
     local resetBtn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     resetBtn:SetSize(65, 22)
-    resetBtn:SetPoint("LEFT", editBox, "RIGHT", 8, 0)
+    resetBtn:SetPoint("LEFT", editBox, "RIGHT", 10, 0)
     resetBtn:SetText("Reset")
 
     local hint = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", editBox, "BOTTOMLEFT", -4, -4)
+    hint:SetPoint("TOPLEFT", editBox, "BOTTOMLEFT", -4, -6)
     hint:SetText(hintText)
 
     editBox:SetScript("OnTextChanged", function(self)
@@ -286,8 +286,8 @@ end
 
 function NS.CreateOptionsCard(parent, titleText, descriptionText, topOffset, height)
     local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    card:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -topOffset)
-    card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -16, -topOffset)
+    card:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, -topOffset)
+    card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -18, -topOffset)
     card:SetHeight(height)
     card:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -312,8 +312,8 @@ function NS.CreateOptionsCard(parent, titleText, descriptionText, topOffset, hei
 
     if descriptionText and descriptionText ~= "" then
         local description = card:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        description:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -34)
-        description:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -34)
+        description:SetPoint("TOPLEFT", card, "TOPLEFT", 18, -36)
+        description:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -36)
         description:SetJustifyH("LEFT")
         description:SetText(descriptionText)
     end
@@ -322,8 +322,8 @@ function NS.CreateOptionsCard(parent, titleText, descriptionText, topOffset, hei
     divider:SetTexture("Interface\\Buttons\\WHITE8X8")
     divider:SetVertexColor(0.24, 0.34, 0.46, 0.55)
     divider:SetHeight(1)
-    divider:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -43)
-    divider:SetPoint("TOPRIGHT", card, "TOPRIGHT", -14, -43)
+    divider:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -51)
+    divider:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -51)
 
     return card
 end
@@ -617,8 +617,8 @@ local function CreateParentPanel(minimapDB)
         panel,
         "ANNOUNCER SETTINGS",
         "Configure what gets announced, when it is announced, and where messages are sent.",
-        82,
-        166
+        88,
+        184
     )
 
     local function AddNavigationButton(text, column, y, categoryGetter)
@@ -629,24 +629,24 @@ local function CreateParentPanel(minimapDB)
             end
         end)
         if column == "right" then
-            button:SetPoint("TOPLEFT", navigation, "TOP", 0, y)
+            button:SetPoint("TOPLEFT", navigation, "TOP", 12, y)
         else
             button:SetPoint("TOPLEFT", navigation, "TOPLEFT", 18, y)
         end
         return button
     end
 
-    AddNavigationButton("Debuff Announcer", "left", -55, function() return NS.debuffCategoryID end)
-    AddNavigationButton("Missing Buffs", "right", -55, function() return NS.buffCategoryID end)
-    AddNavigationButton("Loss of Control", "left", -105, function() return NS.locCategoryID end)
-    AddNavigationButton("Social Thanks", "right", -105, function() return NS.socialThanksCategoryID end)
+    AddNavigationButton("Debuff Announcer", "left", -66, function() return NS.debuffCategoryID end)
+    AddNavigationButton("Missing Buffs", "right", -66, function() return NS.buffCategoryID end)
+    AddNavigationButton("Loss of Control", "left", -123, function() return NS.locCategoryID end)
+    AddNavigationButton("Social Thanks", "right", -123, function() return NS.socialThanksCategoryID end)
 
     local utility = NS.CreateOptionsCard(
         panel,
         "MINIMAP",
         "Keep the minimap shortcut visible for quick access to the settings.",
-        266,
-        92
+        292,
+        110
     )
 
     local minimapCB = NS.CreateOptionsCheckbox(
@@ -664,9 +664,9 @@ local function CreateParentPanel(minimapDB)
             end
         end
     )
-    minimapCB:SetPoint("TOPLEFT", utility, "TOPLEFT", 18, -53)
+    minimapCB:SetPoint("TOPLEFT", utility, "TOPLEFT", 18, -66)
 
-    panel:SetHeight(390)
+    panel:SetHeight(430)
 
     local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
     Settings.RegisterAddOnCategory(category)
