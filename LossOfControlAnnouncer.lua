@@ -163,7 +163,7 @@ local function CreateOptionsPanel(db)
 
     for index, category in ipairs(LOC_CATEGORIES) do
         local categoryKey = category.key
-        local column = index % 2 == 1 and 18 or 340
+        local isRightColumn = index % 2 == 0
         local row = math.floor((index - 1) / 2)
         local checkbox = NS.CreateOptionsCheckbox(
             categories,
@@ -171,8 +171,12 @@ local function CreateOptionsPanel(db)
             db.types[categoryKey],
             function(value) db.types[categoryKey] = value end
         )
-        checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", column, -91 - (row * 43))
-        checkbox.Text:SetWidth(278)
+        if isRightColumn then
+            checkbox:SetPoint("TOPLEFT", categories, "TOP", 0, -91 - (row * 43))
+        else
+            checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", 18, -91 - (row * 43))
+        end
+        checkbox.Text:SetWidth(250)
         checkbox.Text:SetWordWrap(false)
     end
 
@@ -230,8 +234,8 @@ local function CreateOptionsPanel(db)
         function(value) db.template = value end,
         205
     )
-    tplLabel:SetPoint("TOPLEFT", templates, "TOPLEFT", 350, -54)
-    tplLabel:SetWidth(280)
+    tplLabel:SetPoint("TOPLEFT", templates, "TOP", 0, -54)
+    tplLabel:SetWidth(250)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
     tplHint:SetWidth(280)
 
