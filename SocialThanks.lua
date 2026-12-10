@@ -370,48 +370,58 @@ local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Social Thanks"
 
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Social Thanks")
+    NS.CreateOptionsHeader(
+        panel,
+        "Social Thanks",
+        "Automatically acknowledge players who apply helpful buffs while you are out of combat."
+    )
 
-    local subtitle = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-    subtitle:SetText("Automatically thank players who apply helpful buffs while you are out of combat.")
+    local general = NS.CreateOptionsCard(
+        panel,
+        "RESPONSE BEHAVIOR",
+        "Choose how the addon responds and which players should be excluded.",
+        82,
+        158
+    )
 
-    local enabledCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    enabledCB:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", 0, -14)
-    enabledCB.Text:SetText("Enable automatic thank-you responses")
-    enabledCB:SetChecked(db.enabled)
-    NS.socialThanksEnableCB = enabledCB
-    enabledCB:SetScript("OnClick", function(self)
-        db.enabled = self:GetChecked()
-        activeAuras = nil
-        if db.enabled then
-            ScanAuras(db, false)
-        else
-            pendingByCaster = {}
+    local enabledCB = NS.CreateOptionsCheckbox(
+        general,
+        "Enable automatic thank-you responses",
+        db.enabled,
+        function(value)
+            db.enabled = value
+            activeAuras = nil
+            if db.enabled then
+                ScanAuras(db, false)
+            else
+                pendingByCaster = {}
+            end
         end
-    end)
+    )
+    enabledCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -52)
+    NS.socialThanksEnableCB = enabledCB
 
-    local whisperCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    whisperCB:SetPoint("TOPLEFT", enabledCB, "BOTTOMLEFT", 0, -6)
-    whisperCB.Text:SetText("Send a private whisper")
-    whisperCB:SetChecked(db.sendWhisper)
-    whisperCB:SetScript("OnClick", function(self)
-        db.sendWhisper = self:GetChecked()
-    end)
+    local whisperCB = NS.CreateOptionsCheckbox(
+        general,
+        "Send a private whisper",
+        db.sendWhisper,
+        function(value) db.sendWhisper = value end
+    )
+    whisperCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -88)
 
-    local emoteCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    emoteCB:SetPoint("TOPLEFT", whisperCB, "BOTTOMLEFT", 0, -6)
-    emoteCB.Text:SetText("Perform a targeted emote")
-    emoteCB:SetChecked(db.sendEmote)
-    emoteCB:SetScript("OnClick", function(self)
-        db.sendEmote = self:GetChecked()
-    end)
+    local emoteCB = NS.CreateOptionsCheckbox(
+        general,
+        "Perform a targeted emote",
+        db.sendEmote,
+        function(value) db.sendEmote = value end
+    )
+    emoteCB:SetPoint("TOPLEFT", general, "TOPLEFT", 340, -88)
 
-    local emoteButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    emoteButton:SetSize(135, 22)
-    emoteButton:SetPoint("LEFT", emoteCB.Text, "RIGHT", 18, 0)
+    local emoteButton = NS.CreateOptionsButton(general, "", 135, function()
+        emoteIndex = (emoteIndex % #EMOTES) + 1
+        db.emote = EMOTES[emoteIndex].token
+        RefreshEmoteButton()
+    end)
     local emoteIndex = 1
     for index, emote in ipairs(EMOTES) do
         if emote.token == db.emote then
@@ -422,94 +432,40 @@ local function CreateOptionsPanel(db)
     local function RefreshEmoteButton()
         emoteButton:SetText("Emote: " .. EMOTES[emoteIndex].label)
     end
-    emoteButton:SetScript("OnClick", function()
-        emoteIndex = (emoteIndex % #EMOTES) + 1
-        db.emote = EMOTES[emoteIndex].token
-        RefreshEmoteButton()
-    end)
+    emoteButton:SetPoint("LEFT", emoteCB.Text, "RIGHT", 12, 0)
     RefreshEmoteButton()
 
-    local ignoreGroupCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    ignoreGroupCB:SetPoint("TOPLEFT", emoteCB, "BOTTOMLEFT", 0, -6)
-    ignoreGroupCB.Text:SetText("Do not respond to party or raid members")
-    ignoreGroupCB:SetChecked(db.ignoreGroupMembers)
-    ignoreGroupCB:SetScript("OnClick", function(self)
-        db.ignoreGroupMembers = self:GetChecked()
-    end)
+    local ignoreGroupCB = NS.CreateOptionsCheckbox(
+        general,
+        "Do not respond to party or raid members",
+        db.ignoreGroupMembers,
+        function(value) db.ignoreGroupMembers = value end
+    )
+    ignoreGroupCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -125)
+
+    local message = NS.CreateOptionsCard(
+        panel,
+        "WHISPER MESSAGE",
+        "Customize the response. Multiple buffs from one player are combined into one message.",
+        252,
+        116
+    )
 
     local templateLabel, templateBox, templateHint = NS.CreateTemplateBox(
-        panel,
+        message,
         "Whisper Template:",
         "Placeholders: {player}, {spell}, {spells}, {class}",
         db.template,
         DEFAULT_TEMPLATE,
-        function(value)
-            db.template = value
-        end
+        function(value) db.template = value end,
+        365
     )
-    templateLabel:SetPoint("TOPLEFT", ignoreGroupCB, "BOTTOMLEFT", -16, -14)
+    templateLabel:SetPoint("TOPLEFT", message, "TOPLEFT", 18, -53)
     templateBox:SetPoint("TOPLEFT", templateLabel, "BOTTOMLEFT", 4, -6)
-    templateHint:SetText("One message is sent per player; multiple buffs received together are combined.")
+    templateHint:SetWidth(470)
+    templateHint:SetText("One message per player; buffs received together are combined.")
 
-    local minDurationSlider = NS.CreateSlider(
-        panel, "Ignore buffs shorter than", 0, 60, 5, db.minDuration,
-        function(value)
-            db.minDuration = value
-        end
-    )
-    minDurationSlider:SetPoint("TOPLEFT", templateHint, "BOTTOMLEFT", 4, -24)
-
-    local cooldownSlider = NS.CreateSlider(
-        panel, "Per-player cooldown", 30, 600, 30, db.playerCooldown,
-        function(value)
-            db.playerCooldown = value
-        end
-    )
-    cooldownSlider:SetPoint("TOPLEFT", minDurationSlider, "BOTTOMLEFT", 0, -26)
-
-    local delaySlider = NS.CreateSlider(
-        panel, "Response delay", 0, 5, 0.2, db.responseDelay,
-        function(value)
-            db.responseDelay = value
-        end
-    )
-    delaySlider:SetPoint("TOPLEFT", cooldownSlider, "BOTTOMLEFT", 0, -26)
-
-    local ignoreLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    ignoreLabel:SetPoint("TOPLEFT", delaySlider, "BOTTOMLEFT", 0, -24)
-    ignoreLabel:SetText("Ignored player names (comma-separated):")
-
-    local ignoreBox = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-    ignoreBox:SetSize(340, 22)
-    ignoreBox:SetAutoFocus(false)
-    ignoreBox:SetText(db.ignorePlayers or "")
-    ignoreBox:SetCursorPosition(0)
-    ignoreBox:SetPoint("TOPLEFT", ignoreLabel, "BOTTOMLEFT", 4, -6)
-    ignoreBox:SetScript("OnTextChanged", function(self)
-        db.ignorePlayers = self:GetText()
-        RefreshIgnoreLists(db)
-    end)
-
-    local spellIgnoreLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    spellIgnoreLabel:SetPoint("TOPLEFT", ignoreBox, "BOTTOMLEFT", -4, -18)
-    spellIgnoreLabel:SetText("Ignored spell IDs (comma-separated):")
-
-    local spellIgnoreBox = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-    spellIgnoreBox:SetSize(340, 22)
-    spellIgnoreBox:SetAutoFocus(false)
-    spellIgnoreBox:SetText(db.ignoreSpellIDs or "")
-    spellIgnoreBox:SetCursorPosition(0)
-    spellIgnoreBox:SetPoint("TOPLEFT", spellIgnoreLabel, "BOTTOMLEFT", 4, -6)
-    spellIgnoreBox:SetScript("OnTextChanged", function(self)
-        db.ignoreSpellIDs = self:GetText()
-        RefreshIgnoreLists(db)
-    end)
-
-    local testButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    testButton:SetSize(110, 22)
-    testButton:SetPoint("TOPLEFT", spellIgnoreBox, "BOTTOMLEFT", -4, -18)
-    testButton:SetText("Preview Message")
-    testButton:SetScript("OnClick", function()
+    local testButton = NS.CreateOptionsButton(message, "Preview Message", 125, function()
         local previewCaster = {
             name = "PlayerName",
             class = "PRIEST"
@@ -517,10 +473,91 @@ local function CreateOptionsPanel(db)
         local preview = FormatThanks(db.template, previewCaster, { "Power Word: Fortitude" })
         print("|cff33ff99[Forever Announcers - Social Thanks]|r " .. preview)
     end)
+    testButton:SetPoint("TOPRIGHT", message, "TOPRIGHT", -18, -51)
+
+    local filters = NS.CreateOptionsCard(
+        panel,
+        "IGNORE FILTERS",
+        "Enter comma-separated values. Player names are matched case-insensitively.",
+        380,
+        142
+    )
+
+    local ignoreLabel = filters:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    ignoreLabel:SetPoint("TOPLEFT", filters, "TOPLEFT", 18, -55)
+    ignoreLabel:SetText("Ignored player names")
+    local ignoreBox = CreateFrame("EditBox", nil, filters, "InputBoxTemplate")
+    ignoreBox:SetSize(260, 22)
+    ignoreBox:SetAutoFocus(false)
+    ignoreBox:SetText(db.ignorePlayers or "")
+    ignoreBox:SetCursorPosition(0)
+    ignoreBox:SetPoint("TOPLEFT", ignoreLabel, "BOTTOMLEFT", 4, -7)
+    ignoreBox:SetScript("OnTextChanged", function(self)
+        db.ignorePlayers = self:GetText()
+        RefreshIgnoreLists(db)
+    end)
+
+    local spellIgnoreLabel = filters:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    spellIgnoreLabel:SetPoint("TOPLEFT", filters, "TOPLEFT", 350, -55)
+    spellIgnoreLabel:SetText("Ignored spell IDs")
+    local spellIgnoreBox = CreateFrame("EditBox", nil, filters, "InputBoxTemplate")
+    spellIgnoreBox:SetSize(260, 22)
+    spellIgnoreBox:SetAutoFocus(false)
+    spellIgnoreBox:SetText(db.ignoreSpellIDs or "")
+    spellIgnoreBox:SetCursorPosition(0)
+    spellIgnoreBox:SetPoint("TOPLEFT", spellIgnoreLabel, "BOTTOMLEFT", 4, -7)
+    spellIgnoreBox:SetScript("OnTextChanged", function(self)
+        db.ignoreSpellIDs = self:GetText()
+        RefreshIgnoreLists(db)
+    end)
+
+    local timing = NS.CreateOptionsCard(
+        panel,
+        "TIMING",
+        "Adjust filtering and response pacing.",
+        538,
+        148
+    )
+
+    local minDurationSlider = NS.CreateSlider(
+        timing,
+        "Ignore buffs shorter than",
+        0,
+        60,
+        5,
+        db.minDuration,
+        function(value) db.minDuration = value end
+    )
+    minDurationSlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 22, -56)
+
+    local cooldownSlider = NS.CreateSlider(
+        timing,
+        "Per-player cooldown",
+        30,
+        600,
+        30,
+        db.playerCooldown,
+        function(value) db.playerCooldown = value end
+    )
+    cooldownSlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 340, -56)
+
+    local delaySlider = NS.CreateSlider(
+        timing,
+        "Response delay",
+        0,
+        5,
+        0.2,
+        db.responseDelay,
+        function(value) db.responseDelay = value end
+    )
+    delaySlider:SetPoint("TOPLEFT", timing, "TOPLEFT", 22, -108)
+
+    panel:SetHeight(720)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.socialThanksCategoryID = subCategory:GetID()
 end
+
 
 function NS.InitSocialThanks()
     local db = NS.db.socialThanks
