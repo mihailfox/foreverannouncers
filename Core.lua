@@ -363,7 +363,7 @@ function NS.CreateScrollableOptionsPanel(panel, contentHeight)
 
     local function UpdateContentWidth(self, width)
         local availableWidth = width or self:GetWidth()
-        if availableWidth and availableWidth > 40 then
+        if availableWidth and availableWidth > 200 then
             content:SetWidth(availableWidth - 8)
         end
     end
