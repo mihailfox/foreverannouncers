@@ -98,15 +98,16 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Loss of Control"
+    local content = NS.CreateScrollableOptionsPanel(panel, 790)
 
     NS.CreateOptionsHeader(
-        panel,
+        content,
         "Loss of Control",
         "Announce stuns, fears, roots, silences, and other crowd-control effects affecting you."
     )
 
     local general = NS.CreateOptionsCard(
-        panel,
+        content,
         "ANNOUNCEMENTS",
         "Enable loss-of-control alerts and preview the message sent to your group.",
         82,
@@ -136,7 +137,7 @@ local function CreateOptionsPanel(db)
     testBtn:SetPoint("LEFT", enableCB.Text, "RIGHT", 18, 0)
 
     local categories = NS.CreateOptionsCard(
-        panel,
+        content,
         "CONTROL TYPES",
         "Select the effects to announce. Enable the dispellable-only filter to ignore effects without a matching dispellable debuff.",
         184,
@@ -176,7 +177,7 @@ local function CreateOptionsPanel(db)
     end
 
     local delivery = NS.CreateOptionsCard(
-        panel,
+        content,
         "THRESHOLD & DELIVERY",
         "Ignore very short controls and choose the chat channel for announcements.",
         448,
@@ -200,7 +201,7 @@ local function CreateOptionsPanel(db)
     chanLabel:SetPoint("LEFT", slider, "RIGHT", 22, 0)
 
     local templates = NS.CreateOptionsCard(
-        panel,
+        content,
         "MESSAGE TEMPLATES",
         "Use separate messages for effects that can and cannot be dispelled.",
         564,
@@ -233,8 +234,6 @@ local function CreateOptionsPanel(db)
     tplLabel:SetWidth(280)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
     tplHint:SetWidth(280)
-
-    panel:SetHeight(790)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.locCategoryID = subCategory:GetID()
