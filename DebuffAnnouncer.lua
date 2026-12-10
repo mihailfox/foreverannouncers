@@ -230,67 +230,100 @@ local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Debuffs"
 
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Debuffs")
+    NS.CreateOptionsHeader(
+        panel,
+        "Debuff Announcer",
+        "Announce dispellable debuffs applied to you, so your group can react."
+    )
 
-    local sub = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-    sub:SetText("Select which debuff types announce to your chosen channel.")
+    local general = NS.CreateOptionsCard(
+        panel,
+        "ANNOUNCEMENTS",
+        "Enable alerts, test the message, and choose where announcements are sent.",
+        82,
+        112
+    )
 
-    local enableCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    enableCB:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -14)
-    enableCB.Text:SetText("Enable Debuff Announcements")
-    enableCB:SetChecked(db.enabled)
-    enableCB:SetScript("OnClick", function(self)
-        db.enabled = self:GetChecked()
-    end)
+    local enableCB = NS.CreateOptionsCheckbox(
+        general,
+        "Enable Debuff Announcements",
+        db.enabled,
+        function(value) db.enabled = value end
+    )
+    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -51)
     NS.debuffEnableCB = enableCB
 
-    local testBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    testBtn:SetSize(110, 24)
-    testBtn:SetPoint("LEFT", enableCB.Text, "RIGHT", 24, 0)
-    testBtn:SetText("Test Alert")
-    testBtn:SetScript("OnClick", function()
+    local testBtn = NS.CreateOptionsButton(general, "Test Alert", 110, function()
         local msg = FormatDebuffMessage(db.template, "Polymorph", "Magic", 8.0)
         NS.SendAlert(msg, db.channel, true)
     end)
+    testBtn:SetPoint("LEFT", enableCB.Text, "RIGHT", 18, 0)
 
-    local order = {"Magic", "Curse", "Poison", "Disease"}
-    local anchor = enableCB
-    for _, dType in ipairs(order) do
-        local cb = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-        cb:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", anchor == enableCB and 16 or 0, -8)
-        cb.Text:SetText("Announce " .. dType)
-        cb:SetChecked(db.types[dType])
-        cb:SetScript("OnClick", function(self)
-            db.types[dType] = self:GetChecked()
-        end)
-        anchor = cb
-    end
-
-    local chanLabel = NS.CreateChannelSelector(panel, db.channel, function(val)
-        db.channel = val
+    local chanLabel = NS.CreateChannelSelector(general, db.channel, function(value)
+        db.channel = value
         ProcessPendingDebuffs(db)
     end)
-    chanLabel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -16)
+    chanLabel:SetPoint("TOPLEFT", general, "TOPLEFT", 22, -82)
 
-    local slider = NS.CreateSlider(panel, "Minimum Duration", 0.0, 15.0, 0.5, db.minDuration, function(val)
-        db.minDuration = val
-    end)
-    slider:SetPoint("TOPLEFT", chanLabel, "BOTTOMLEFT", 4, -26)
+    local types = NS.CreateOptionsCard(
+        panel,
+        "DISPEL TYPES",
+        "Choose which dispel categories should trigger an announcement.",
+        208,
+        126
+    )
 
-    local tplLabel, tplBox = NS.CreateTemplateBox(panel, "Message Template:",
-        "Placeholders: {spell} = Debuff name, {type} = Dispel type, {duration} = Remaining time", db.template,
-        DEFAULT_TEMPLATE, function(val)
-            db.template = val
-        end)
-    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -22)
+    local order = { "Magic", "Curse", "Poison", "Disease" }
+    for index, dType in ipairs(order) do
+        local column = index % 2 == 1 and 18 or 330
+        local row = math.floor((index - 1) / 2)
+        local checkbox = NS.CreateOptionsCheckbox(
+            types,
+            "Announce " .. dType,
+            db.types[dType],
+            function(value) db.types[dType] = value end
+        )
+        checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", column, -54 - (row * 34))
+    end
+
+    local message = NS.CreateOptionsCard(
+        panel,
+        "THRESHOLD & MESSAGE",
+        "Filter very short debuffs and customize the announcement text.",
+        348,
+        174
+    )
+
+    local slider = NS.CreateSlider(
+        message,
+        "Minimum Duration",
+        0.0,
+        15.0,
+        0.5,
+        db.minDuration,
+        function(value) db.minDuration = value end
+    )
+    slider:SetPoint("TOPLEFT", message, "TOPLEFT", 22, -56)
+
+    local tplLabel, tplBox, tplHint = NS.CreateTemplateBox(
+        message,
+        "Message Template:",
+        "Placeholders: {spell} = debuff name, {type} = dispel type, {duration} = remaining time",
+        db.template,
+        DEFAULT_TEMPLATE,
+        function(value) db.template = value end,
+        390
+    )
+    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
+    tplHint:SetWidth(540)
+
+    panel:SetHeight(560)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.debuffCategoryID = subCategory:GetID()
 end
+
 
 function NS.InitDebuffs()
     local db = NS.db.debuffs
