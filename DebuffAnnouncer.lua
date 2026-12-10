@@ -275,13 +275,14 @@ local function CreateOptionsPanel(db)
 
     local order = { "Magic", "Curse", "Poison", "Disease" }
     for index, dType in ipairs(order) do
+        local dispelType = dType
         local column = index % 2 == 1 and 18 or 330
         local row = math.floor((index - 1) / 2)
         local checkbox = NS.CreateOptionsCheckbox(
             types,
-            "Announce " .. dType,
-            db.types[dType],
-            function(value) db.types[dType] = value end
+            "Announce " .. dispelType,
+            db.types[dispelType],
+            function(value) db.types[dispelType] = value end
         )
         checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", column, -54 - (row * 34))
     end
