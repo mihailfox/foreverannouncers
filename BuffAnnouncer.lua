@@ -359,16 +359,18 @@ local function CreateOptionsPanel(db)
     )
 
     for index, buff in ipairs(ALL_BUFFS) do
+        local buffKey = buff.key
+        local buffLabel = buff.label
         local columnX = index <= 6 and 18 or 340
         local row = index <= 6 and index or (index - 6)
         local rowButton
         local function RefreshButton()
-            local mode = db.overrides[buff.key] or "AUTO"
+            local mode = db.overrides[buffKey] or "AUTO"
             rowButton:SetText(MODE_LABELS[mode] or MODE_LABELS.AUTO)
         end
 
         rowButton = NS.CreateOptionsButton(priority, "", 92, function()
-            db.overrides[buff.key] = CycleMode(db.overrides[buff.key] or "AUTO")
+            db.overrides[buffKey] = CycleMode(db.overrides[buffKey] or "AUTO")
             RefreshButton()
         end)
         rowButton:SetSize(92, 24)
@@ -378,7 +380,7 @@ local function CreateOptionsPanel(db)
         label:SetPoint("LEFT", rowButton, "RIGHT", 8, 0)
         label:SetWidth(205)
         label:SetJustifyH("LEFT")
-        label:SetText(buff.label)
+        label:SetText(buffLabel)
 
         RefreshButton()
         table.insert(modeButtons, RefreshButton)
