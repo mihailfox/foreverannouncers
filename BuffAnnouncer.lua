@@ -303,7 +303,7 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Missing Buffs"
-    local content = NS.CreateScrollableOptionsPanel(panel, 680)
+    local content = NS.CreateScrollableOptionsPanel(panel, 700)
 
     local _, playerClass = UnitClass("player")
     NS.CreateOptionsHeader(
@@ -317,7 +317,7 @@ local function CreateOptionsPanel(db)
         "AUTOMATIC REQUESTS",
         "Requests run out of combat. Use the actions to check immediately or test your output.",
         82,
-        94
+        120
     )
 
     local enableCB = NS.CreateOptionsCheckbox(
@@ -333,7 +333,7 @@ local function CreateOptionsPanel(db)
     local checkNowBtn = NS.CreateOptionsButton(general, "Check Now", 100, function()
         CheckAndRequestBuffs(db, true)
     end)
-    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -322, -49)
+    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -322, -82)
 
     local testBtn = NS.CreateOptionsButton(general, "Test Alert", 96, function()
         local msg = FormatBuffMessage(db.template, "Fortitude, Blessing of Kings")
@@ -355,7 +355,7 @@ local function CreateOptionsPanel(db)
         content,
         "BUFF PRIORITIES",
         "Click each mode to cycle Auto → Force On → Off. Auto follows the group-composition recommendations.",
-        188,
+        214,
         264
     )
 
@@ -395,7 +395,7 @@ local function CreateOptionsPanel(db)
         content,
         "DELIVERY & MESSAGE",
         "Set the minimum check delay, destination channel, and announcement format.",
-        470,
+        496,
         174
     )
 
