@@ -26,6 +26,9 @@ local EMOTES = {
 }
 
 local activeAuras
+local auraBaselinePending = true
+local worldTransitionPending = false
+local worldTransitionID = 0
 local pendingByCaster = {}
 local lastThanked = {}
 local nextGlobalResponseAt = 0
@@ -309,14 +312,14 @@ local function ScanAuras(db, allowNotifications)
     if not db.enabled then
         activeAuras = nil
         pendingByCaster = {}
-        return
+        return true
     end
 
     if not CanReadAuras() then
         -- We deliberately do not backfill combat-time auras after restrictions
         -- lift. A fresh baseline prevents delayed, out-of-context thank-yous.
         activeAuras = nil
-        return
+        return false
     end
 
     local current = {}
@@ -360,10 +363,15 @@ local function ScanAuras(db, allowNotifications)
 
     if not ok then
         activeAuras = nil
-        return
+        return false
     end
 
     activeAuras = current
+    return true
+end
+
+local function EstablishAuraBaseline(db)
+    auraBaselinePending = not ScanAuras(db, false)
 end
 
 local function CreateOptionsPanel(db)
@@ -393,9 +401,10 @@ local function CreateOptionsPanel(db)
             db.enabled = value
             activeAuras = nil
             if db.enabled then
-                ScanAuras(db, false)
+                EstablishAuraBaseline(db)
             else
                 pendingByCaster = {}
+                auraBaselinePending = true
             end
         end
     )
@@ -582,30 +591,58 @@ function NS.InitSocialThanks()
 
     frame:SetScript("OnEvent", function(_self, event, unit)
         if event == "UNIT_AURA" then
-            if unit ~= "player" then
+            if unit ~= "player" or worldTransitionPending then
                 return
             end
-            ScanAuras(db, true)
+
+            if auraBaselinePending then
+                -- The first readable update after combat/restrictions is a
+                -- baseline, not evidence that these auras were just applied.
+                EstablishAuraBaseline(db)
+                return
+            end
+
+            if not ScanAuras(db, true) then
+                auraBaselinePending = true
+            end
         elseif event == "PLAYER_REGEN_ENABLED" then
-            ScanAuras(db, false)
+            if not worldTransitionPending then
+                EstablishAuraBaseline(db)
+            end
         elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
             if NS.AreAurasRestricted() then
                 activeAuras = nil
+                auraBaselinePending = true
                 return
             end
             C_Timer.After(0, function()
-                ScanAuras(db, false)
+                if not worldTransitionPending then
+                    EstablishAuraBaseline(db)
+                end
             end)
         elseif event == "PLAYER_ENTERING_WORLD" then
+            -- A world transition invalidates queued acknowledgements and the
+            -- previous aura snapshot. Ignore UNIT_AURA until the delayed scan
+            -- has seeded the new world's baseline.
+            worldTransitionID = worldTransitionID + 1
+            local transitionID = worldTransitionID
+            worldTransitionPending = true
+            auraBaselinePending = true
+            activeAuras = nil
+            pendingByCaster = {}
+
             C_Timer.After(0.2, function()
-                ScanAuras(db, false)
+                if transitionID ~= worldTransitionID then
+                    return
+                end
+                worldTransitionPending = false
+                EstablishAuraBaseline(db)
             end)
         end
     end)
 
-    -- Establish a baseline immediately. PLAYER_ENTERING_WORLD will seed it
-    -- again after the initial world load in case player auras are not ready yet.
-    ScanAuras(db, false)
+    -- Establish an initial baseline before processing aura changes.
+    EstablishAuraBaseline(db)
 
     SLASH_FATHANKS1 = "/fthanks"
     SlashCmdList["FATHANKS"] = function()
