@@ -303,7 +303,7 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Missing Buffs"
-    local content = NS.CreateScrollableOptionsPanel(panel, 700)
+    local content = NS.CreateScrollableOptionsPanel(panel, 790)
 
     local _, playerClass = UnitClass("player")
     NS.CreateOptionsHeader(
@@ -316,8 +316,8 @@ local function CreateOptionsPanel(db)
         content,
         "AUTOMATIC REQUESTS",
         "Requests run out of combat. Use the actions to check immediately or test your output.",
-        82,
-        120
+        88,
+        142
     )
 
     local enableCB = NS.CreateOptionsCheckbox(
@@ -326,20 +326,20 @@ local function CreateOptionsPanel(db)
         db.enabled,
         function(value) db.enabled = value end
     )
-    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -52)
+    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
     NS.buffEnableCB = enableCB
 
     local modeButtons = {}
     local checkNowBtn = NS.CreateOptionsButton(general, "Check Now", 100, function()
         CheckAndRequestBuffs(db, true)
     end)
-    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -322, -82)
+    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -330, -96)
 
     local testBtn = NS.CreateOptionsButton(general, "Test Alert", 96, function()
         local msg = FormatBuffMessage(db.template, "Fortitude, Blessing of Kings")
         NS.SendAlert(msg, db.channel, true)
     end)
-    testBtn:SetPoint("LEFT", checkNowBtn, "RIGHT", 8, 0)
+    testBtn:SetPoint("LEFT", checkNowBtn, "RIGHT", 12, 0)
 
     local resetBtn = NS.CreateOptionsButton(general, "Reset Auto", 100, function()
         for _, buff in ipairs(ALL_BUFFS) do
@@ -349,14 +349,14 @@ local function CreateOptionsPanel(db)
             refresh()
         end
     end)
-    resetBtn:SetPoint("LEFT", testBtn, "RIGHT", 8, 0)
+    resetBtn:SetPoint("LEFT", testBtn, "RIGHT", 12, 0)
 
     local priority = NS.CreateOptionsCard(
         content,
         "BUFF PRIORITIES",
         "Click each mode to cycle Auto → Force On → Off. Auto follows the group-composition recommendations.",
-        214,
-        264
+        250,
+        310
     )
 
     for index, buff in ipairs(ALL_BUFFS) do
@@ -376,14 +376,14 @@ local function CreateOptionsPanel(db)
         end)
         rowButton:SetSize(92, 24)
         if isRightColumn then
-            rowButton:SetPoint("TOPLEFT", priority, "TOP", 0, -55 - ((row - 1) * 32))
+            rowButton:SetPoint("TOPLEFT", priority, "TOP", 14, -68 - ((row - 1) * 40))
         else
-            rowButton:SetPoint("TOPLEFT", priority, "TOPLEFT", 18, -55 - ((row - 1) * 32))
+            rowButton:SetPoint("TOPLEFT", priority, "TOPLEFT", 18, -68 - ((row - 1) * 40))
         end
 
         local label = priority:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
         label:SetPoint("LEFT", rowButton, "RIGHT", 8, 0)
-        label:SetWidth(180)
+        label:SetWidth(160)
         label:SetJustifyH("LEFT")
         label:SetText(buffLabel)
 
@@ -395,8 +395,8 @@ local function CreateOptionsPanel(db)
         content,
         "DELIVERY & MESSAGE",
         "Set the minimum check delay, destination channel, and announcement format.",
-        496,
-        174
+        580,
+        190
     )
 
     local slider = NS.CreateSlider(
@@ -408,12 +408,12 @@ local function CreateOptionsPanel(db)
         db.minDuration,
         function(value) db.minDuration = value end
     )
-    slider:SetPoint("TOPLEFT", delivery, "TOPLEFT", 22, -56)
+    slider:SetPoint("TOPLEFT", delivery, "TOPLEFT", 22, -68)
 
     local chanLabel = NS.CreateChannelSelector(delivery, db.channel, function(value)
         db.channel = value
     end)
-    chanLabel:SetPoint("LEFT", slider, "RIGHT", 22, 0)
+    chanLabel:SetPoint("LEFT", slider, "RIGHT", 26, 0)
 
     local tplLabel, tplBox, tplHint = NS.CreateTemplateBox(
         delivery,
@@ -424,8 +424,8 @@ local function CreateOptionsPanel(db)
         function(value) db.template = value end,
         390
     )
-    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -20)
-    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
+    tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -22)
+    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -8)
     tplHint:SetWidth(540)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
