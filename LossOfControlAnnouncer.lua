@@ -98,15 +98,16 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Loss of Control"
+    local content = NS.CreateScrollableOptionsPanel(panel, 790)
 
     NS.CreateOptionsHeader(
-        panel,
+        content,
         "Loss of Control",
         "Announce stuns, fears, roots, silences, and other crowd-control effects affecting you."
     )
 
     local general = NS.CreateOptionsCard(
-        panel,
+        content,
         "ANNOUNCEMENTS",
         "Enable loss-of-control alerts and preview the message sent to your group.",
         82,
@@ -136,7 +137,7 @@ local function CreateOptionsPanel(db)
     testBtn:SetPoint("LEFT", enableCB.Text, "RIGHT", 18, 0)
 
     local categories = NS.CreateOptionsCard(
-        panel,
+        content,
         "CONTROL TYPES",
         "Select the effects to announce. Enable the dispellable-only filter to ignore effects without a matching dispellable debuff.",
         184,
@@ -145,7 +146,7 @@ local function CreateOptionsPanel(db)
 
     local dispellableOnlyCB = NS.CreateOptionsCheckbox(
         categories,
-        "Only announce controls caused by a dispellable debuff (Magic / Curse / Poison / Disease)",
+        "Only announce controls caused by dispellable debuffs",
         db.onlyDispellable,
         function(value) db.onlyDispellable = value end
     )
@@ -162,7 +163,7 @@ local function CreateOptionsPanel(db)
 
     for index, category in ipairs(LOC_CATEGORIES) do
         local categoryKey = category.key
-        local column = index % 2 == 1 and 18 or 340
+        local isRightColumn = index % 2 == 0
         local row = math.floor((index - 1) / 2)
         local checkbox = NS.CreateOptionsCheckbox(
             categories,
@@ -170,13 +171,17 @@ local function CreateOptionsPanel(db)
             db.types[categoryKey],
             function(value) db.types[categoryKey] = value end
         )
-        checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", column, -91 - (row * 43))
-        checkbox.Text:SetWidth(278)
+        if isRightColumn then
+            checkbox:SetPoint("TOPLEFT", categories, "TOP", 0, -91 - (row * 43))
+        else
+            checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", 18, -91 - (row * 43))
+        end
+        checkbox.Text:SetWidth(250)
         checkbox.Text:SetWordWrap(false)
     end
 
     local delivery = NS.CreateOptionsCard(
-        panel,
+        content,
         "THRESHOLD & DELIVERY",
         "Ignore very short controls and choose the chat channel for announcements.",
         448,
@@ -200,7 +205,7 @@ local function CreateOptionsPanel(db)
     chanLabel:SetPoint("LEFT", slider, "RIGHT", 22, 0)
 
     local templates = NS.CreateOptionsCard(
-        panel,
+        content,
         "MESSAGE TEMPLATES",
         "Use separate messages for effects that can and cannot be dispelled.",
         564,
@@ -229,12 +234,10 @@ local function CreateOptionsPanel(db)
         function(value) db.template = value end,
         205
     )
-    tplLabel:SetPoint("TOPLEFT", templates, "TOPLEFT", 350, -54)
-    tplLabel:SetWidth(280)
+    tplLabel:SetPoint("TOPLEFT", templates, "TOP", 0, -54)
+    tplLabel:SetWidth(250)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
     tplHint:SetWidth(280)
-
-    panel:SetHeight(790)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.locCategoryID = subCategory:GetID()

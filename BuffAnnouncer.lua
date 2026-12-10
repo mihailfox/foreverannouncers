@@ -303,20 +303,21 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Missing Buffs"
+    local content = NS.CreateScrollableOptionsPanel(panel, 700)
 
     local _, playerClass = UnitClass("player")
     NS.CreateOptionsHeader(
-        panel,
+        content,
         "Missing Buffs",
         "Request useful group buffs based on your class and party composition. Current character: " .. (playerClass or "Unknown") .. "."
     )
 
     local general = NS.CreateOptionsCard(
-        panel,
+        content,
         "AUTOMATIC REQUESTS",
         "Requests run out of combat. Use the actions to check immediately or test your output.",
         82,
-        94
+        120
     )
 
     local enableCB = NS.CreateOptionsCheckbox(
@@ -332,7 +333,7 @@ local function CreateOptionsPanel(db)
     local checkNowBtn = NS.CreateOptionsButton(general, "Check Now", 100, function()
         CheckAndRequestBuffs(db, true)
     end)
-    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -310, -49)
+    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -322, -82)
 
     local testBtn = NS.CreateOptionsButton(general, "Test Alert", 96, function()
         local msg = FormatBuffMessage(db.template, "Fortitude, Blessing of Kings")
@@ -351,18 +352,18 @@ local function CreateOptionsPanel(db)
     resetBtn:SetPoint("LEFT", testBtn, "RIGHT", 8, 0)
 
     local priority = NS.CreateOptionsCard(
-        panel,
+        content,
         "BUFF PRIORITIES",
         "Click each mode to cycle Auto → Force On → Off. Auto follows the group-composition recommendations.",
-        188,
+        214,
         264
     )
 
     for index, buff in ipairs(ALL_BUFFS) do
         local buffKey = buff.key
         local buffLabel = buff.label
-        local columnX = index <= 6 and 18 or 340
-        local row = index <= 6 and index or (index - 6)
+        local isRightColumn = index > 6
+        local row = isRightColumn and (index - 6) or index
         local rowButton
         local function RefreshButton()
             local mode = db.overrides[buffKey] or "AUTO"
@@ -374,11 +375,15 @@ local function CreateOptionsPanel(db)
             RefreshButton()
         end)
         rowButton:SetSize(92, 24)
-        rowButton:SetPoint("TOPLEFT", priority, "TOPLEFT", columnX, -55 - ((row - 1) * 32))
+        if isRightColumn then
+            rowButton:SetPoint("TOPLEFT", priority, "TOP", 0, -55 - ((row - 1) * 32))
+        else
+            rowButton:SetPoint("TOPLEFT", priority, "TOPLEFT", 18, -55 - ((row - 1) * 32))
+        end
 
         local label = priority:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
         label:SetPoint("LEFT", rowButton, "RIGHT", 8, 0)
-        label:SetWidth(205)
+        label:SetWidth(180)
         label:SetJustifyH("LEFT")
         label:SetText(buffLabel)
 
@@ -387,10 +392,10 @@ local function CreateOptionsPanel(db)
     end
 
     local delivery = NS.CreateOptionsCard(
-        panel,
+        content,
         "DELIVERY & MESSAGE",
         "Set the minimum check delay, destination channel, and announcement format.",
-        470,
+        496,
         174
     )
 
@@ -422,8 +427,6 @@ local function CreateOptionsPanel(db)
     tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -20)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
     tplHint:SetWidth(540)
-
-    panel:SetHeight(680)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.buffCategoryID = subCategory:GetID()

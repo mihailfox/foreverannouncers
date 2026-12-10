@@ -229,15 +229,16 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Debuffs"
+    local content = NS.CreateScrollableOptionsPanel(panel, 560)
 
     NS.CreateOptionsHeader(
-        panel,
+        content,
         "Debuff Announcer",
         "Announce dispellable debuffs applied to you, so your group can react."
     )
 
     local general = NS.CreateOptionsCard(
-        panel,
+        content,
         "ANNOUNCEMENTS",
         "Enable alerts, test the message, and choose where announcements are sent.",
         82,
@@ -266,7 +267,7 @@ local function CreateOptionsPanel(db)
     chanLabel:SetPoint("TOPLEFT", general, "TOPLEFT", 22, -82)
 
     local types = NS.CreateOptionsCard(
-        panel,
+        content,
         "DISPEL TYPES",
         "Choose which dispel categories should trigger an announcement.",
         208,
@@ -276,7 +277,7 @@ local function CreateOptionsPanel(db)
     local order = { "Magic", "Curse", "Poison", "Disease" }
     for index, dType in ipairs(order) do
         local dispelType = dType
-        local column = index % 2 == 1 and 18 or 330
+        local isRightColumn = index % 2 == 0
         local row = math.floor((index - 1) / 2)
         local checkbox = NS.CreateOptionsCheckbox(
             types,
@@ -284,11 +285,15 @@ local function CreateOptionsPanel(db)
             db.types[dispelType],
             function(value) db.types[dispelType] = value end
         )
-        checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", column, -54 - (row * 34))
+        if isRightColumn then
+            checkbox:SetPoint("TOPLEFT", types, "TOP", 0, -54 - (row * 34))
+        else
+            checkbox:SetPoint("TOPLEFT", types, "TOPLEFT", 18, -54 - (row * 34))
+        end
     end
 
     local message = NS.CreateOptionsCard(
-        panel,
+        content,
         "THRESHOLD & MESSAGE",
         "Filter very short debuffs and customize the announcement text.",
         348,
@@ -318,8 +323,6 @@ local function CreateOptionsPanel(db)
     tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
     tplHint:SetWidth(540)
-
-    panel:SetHeight(560)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.debuffCategoryID = subCategory:GetID()

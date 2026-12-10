@@ -226,3 +226,36 @@ function TestModuleIntegration.test_debuff_category_iteration_order_is_stable_ac
     assertMessage(env, 3, "Poison Second In Aura List")
     assertMessage(env, 4, "Disease First In Aura List")
 end
+
+
+function TestModuleIntegration.test_all_announcer_option_pages_have_functional_vertical_scroll_frames()
+    local env = WoWMocks.new({
+        debuffs = true,
+        buffs = true,
+        loc = true,
+        socialThanks = true
+    })
+
+    local scrollFrames = {}
+    for _, frame in ipairs(env.frames) do
+        if frame.template == "UIPanelScrollFrameTemplate" then
+            table.insert(scrollFrames, frame)
+        end
+    end
+
+    luaunit.assertEquals(#scrollFrames, 4)
+
+    for _, scrollFrame in ipairs(scrollFrames) do
+        luaunit.assertTrue(scrollFrame.mouseWheelEnabled)
+        luaunit.assertNotNil(scrollFrame.scrollChild)
+        luaunit.assertTrue(scrollFrame.scrollChild.height > 500)
+
+        scrollFrame:SetHeight(400)
+        scrollFrame.scripts.OnMouseWheel(scrollFrame, -1)
+
+        luaunit.assertEquals(scrollFrame.verticalScroll, 100)
+        luaunit.assertTrue(
+            scrollFrame.verticalScroll <= scrollFrame:GetVerticalScrollRange()
+        )
+    end
+end
