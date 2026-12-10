@@ -417,11 +417,6 @@ local function CreateOptionsPanel(db)
     )
     emoteCB:SetPoint("TOPLEFT", general, "TOPLEFT", 340, -88)
 
-    local emoteButton = NS.CreateOptionsButton(general, "", 135, function()
-        emoteIndex = (emoteIndex % #EMOTES) + 1
-        db.emote = EMOTES[emoteIndex].token
-        RefreshEmoteButton()
-    end)
     local emoteIndex = 1
     for index, emote in ipairs(EMOTES) do
         if emote.token == db.emote then
@@ -429,9 +424,17 @@ local function CreateOptionsPanel(db)
             break
         end
     end
+
+    local emoteButton
     local function RefreshEmoteButton()
         emoteButton:SetText("Emote: " .. EMOTES[emoteIndex].label)
     end
+
+    emoteButton = NS.CreateOptionsButton(general, "", 135, function()
+        emoteIndex = (emoteIndex % #EMOTES) + 1
+        db.emote = EMOTES[emoteIndex].token
+        RefreshEmoteButton()
+    end)
     emoteButton:SetPoint("LEFT", emoteCB.Text, "RIGHT", 12, 0)
     RefreshEmoteButton()
 
