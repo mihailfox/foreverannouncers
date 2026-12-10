@@ -1,0 +1,120 @@
+name: Prepare Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump_type:
+        description: "How should the addon version be incremented?"
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: prepare-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Bump version and create release tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Bump TOC version, commit, tag, and dispatch release
+        env:
+          BUMP_TYPE: ${{ inputs.bump_type }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Prepare Release must be run against the main branch."
+            exit 1
+          fi
+
+          git fetch --force --tags origin main
+          git checkout -B main origin/main
+
+          VERSION_LINE_COUNT="$(grep -Ec '^## Version:' ForeverAnnouncers.toc || true)"
+          if [[ "${VERSION_LINE_COUNT}" -ne 1 ]]; then
+            echo "::error::Expected exactly one ## Version line in ForeverAnnouncers.toc."
+            exit 1
+          fi
+
+          CURRENT_VERSION="$(sed -nE 's/^## Version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$/\1/p' ForeverAnnouncers.toc)"
+          if [[ ! "${CURRENT_VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid or unsupported TOC version: ${CURRENT_VERSION}"
+            exit 1
+          fi
+
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+
+          case "${BUMP_TYPE}" in
+            patch)
+              PATCH=$((PATCH + 1))
+              ;;
+            minor)
+              MINOR=$((MINOR + 1))
+              PATCH=0
+              ;;
+            major)
+              MAJOR=$((MAJOR + 1))
+              MINOR=0
+              PATCH=0
+              ;;
+            *)
+              echo "::error::Unsupported version bump type: ${BUMP_TYPE}"
+              exit 1
+              ;;
+          esac
+
+          NEXT_VERSION="${MAJOR}.${MINOR}.${PATCH}"
+          RELEASE_TAG="v${NEXT_VERSION}"
+
+          EXISTING_TAG="$(git ls-remote --tags origin "refs/tags/${RELEASE_TAG}")"
+          if [[ -n "${EXISTING_TAG}" ]]; then
+            echo "::error::Release tag ${RELEASE_TAG} already exists."
+            exit 1
+          fi
+
+          sed -i -E "s/^## Version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+[[:space:]]*$/## Version: ${NEXT_VERSION}/" ForeverAnnouncers.toc
+          if ! grep -Fxq "## Version: ${NEXT_VERSION}" ForeverAnnouncers.toc; then
+            echo "::error::Failed to update the TOC version."
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ForeverAnnouncers.toc
+          git commit -m "chore(release): ${RELEASE_TAG}"
+          git tag -a "${RELEASE_TAG}" -m "Forever Announcers ${RELEASE_TAG}"
+
+          # Push the TOC commit and matching tag together, or push neither.
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/${RELEASE_TAG}"
+
+          # Tag pushes authenticated with GITHUB_TOKEN do not trigger workflows.
+          # Explicitly dispatch the existing publisher with the new tag.
+          gh workflow run publish-curseforge.yml --ref main --field "release_tag=${RELEASE_TAG}"
+
+          {
+            echo "## Release prepared"
+            echo ""
+            echo "- TOC version: ${NEXT_VERSION}"
+            echo "- Git tag: ${RELEASE_TAG}"
+            echo "- Publisher: [Publish to CurseForge](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/publish-curseforge.yml)"
+          } >> "${GITHUB_STEP_SUMMARY}"
