@@ -229,15 +229,16 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Debuffs"
+    local content = NS.CreateScrollableOptionsPanel(panel, 560)
 
     NS.CreateOptionsHeader(
-        panel,
+        content,
         "Debuff Announcer",
         "Announce dispellable debuffs applied to you, so your group can react."
     )
 
     local general = NS.CreateOptionsCard(
-        panel,
+        content,
         "ANNOUNCEMENTS",
         "Enable alerts, test the message, and choose where announcements are sent.",
         82,
@@ -266,7 +267,7 @@ local function CreateOptionsPanel(db)
     chanLabel:SetPoint("TOPLEFT", general, "TOPLEFT", 22, -82)
 
     local types = NS.CreateOptionsCard(
-        panel,
+        content,
         "DISPEL TYPES",
         "Choose which dispel categories should trigger an announcement.",
         208,
@@ -288,7 +289,7 @@ local function CreateOptionsPanel(db)
     end
 
     local message = NS.CreateOptionsCard(
-        panel,
+        content,
         "THRESHOLD & MESSAGE",
         "Filter very short debuffs and customize the announcement text.",
         348,
@@ -318,8 +319,6 @@ local function CreateOptionsPanel(db)
     tplLabel:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", -4, -18)
     tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
     tplHint:SetWidth(540)
-
-    panel:SetHeight(560)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
     NS.debuffCategoryID = subCategory:GetID()
