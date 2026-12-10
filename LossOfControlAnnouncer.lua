@@ -98,7 +98,7 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Loss of Control"
-    local content = NS.CreateScrollableOptionsPanel(panel, 790)
+    local content = NS.CreateScrollableOptionsPanel(panel, 850)
 
     NS.CreateOptionsHeader(
         content,
@@ -110,8 +110,8 @@ local function CreateOptionsPanel(db)
         content,
         "ANNOUNCEMENTS",
         "Enable loss-of-control alerts and preview the message sent to your group.",
-        82,
-        92
+        88,
+        112
     )
 
     local enableCB = NS.CreateOptionsCheckbox(
@@ -120,7 +120,7 @@ local function CreateOptionsPanel(db)
         db.enabled,
         function(value) db.enabled = value end
     )
-    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -52)
+    enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
     NS.locEnableCB = enableCB
 
     local testBtn = NS.CreateOptionsButton(general, "Test Alert", 110, function()
@@ -140,8 +140,8 @@ local function CreateOptionsPanel(db)
         content,
         "CONTROL TYPES",
         "Select the effects to announce. Enable the dispellable-only filter to ignore effects without a matching dispellable debuff.",
-        184,
-        250
+        220,
+        248
     )
 
     local dispellableOnlyCB = NS.CreateOptionsCheckbox(
@@ -150,7 +150,7 @@ local function CreateOptionsPanel(db)
         db.onlyDispellable,
         function(value) db.onlyDispellable = value end
     )
-    dispellableOnlyCB:SetPoint("TOPLEFT", categories, "TOPLEFT", 18, -53)
+    dispellableOnlyCB:SetPoint("TOPLEFT", categories, "TOPLEFT", 18, -66)
 
     local categoryLabels = {
         "Stuns (Hammer of Justice, Cheap Shot)",
@@ -172,11 +172,11 @@ local function CreateOptionsPanel(db)
             function(value) db.types[categoryKey] = value end
         )
         if isRightColumn then
-            checkbox:SetPoint("TOPLEFT", categories, "TOP", 0, -91 - (row * 43))
+            checkbox:SetPoint("TOPLEFT", categories, "TOP", 12, -112 - (row * 44))
         else
-            checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", 18, -91 - (row * 43))
+            checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", 18, -112 - (row * 44))
         end
-        checkbox.Text:SetWidth(250)
+        checkbox.Text:SetWidth(235)
         checkbox.Text:SetWordWrap(false)
     end
 
@@ -184,8 +184,8 @@ local function CreateOptionsPanel(db)
         content,
         "THRESHOLD & DELIVERY",
         "Ignore very short controls and choose the chat channel for announcements.",
-        448,
-        100
+        488,
+        126
     )
 
     local slider = NS.CreateSlider(
@@ -197,18 +197,18 @@ local function CreateOptionsPanel(db)
         db.minDuration,
         function(value) db.minDuration = value end
     )
-    slider:SetPoint("TOPLEFT", delivery, "TOPLEFT", 22, -56)
+    slider:SetPoint("TOPLEFT", delivery, "TOPLEFT", 22, -68)
 
     local chanLabel = NS.CreateChannelSelector(delivery, db.channel, function(value)
         db.channel = value
     end)
-    chanLabel:SetPoint("LEFT", slider, "RIGHT", 22, 0)
+    chanLabel:SetPoint("LEFT", slider, "RIGHT", 26, 0)
 
     local templates = NS.CreateOptionsCard(
         content,
         "MESSAGE TEMPLATES",
         "Use separate messages for effects that can and cannot be dispelled.",
-        564,
+        634,
         190
     )
 
@@ -221,8 +221,8 @@ local function CreateOptionsPanel(db)
         function(value) db.dispelTemplate = value end,
         205
     )
-    dispelTplLabel:SetPoint("TOPLEFT", templates, "TOPLEFT", 18, -54)
-    dispelTplBox:SetPoint("TOPLEFT", dispelTplLabel, "BOTTOMLEFT", 4, -6)
+    dispelTplLabel:SetPoint("TOPLEFT", templates, "TOPLEFT", 18, -66)
+    dispelTplBox:SetPoint("TOPLEFT", dispelTplLabel, "BOTTOMLEFT", 4, -8)
     dispelTplHint:SetWidth(280)
 
     local tplLabel, tplBox, tplHint = NS.CreateTemplateBox(
@@ -234,9 +234,9 @@ local function CreateOptionsPanel(db)
         function(value) db.template = value end,
         205
     )
-    tplLabel:SetPoint("TOPLEFT", templates, "TOP", 0, -54)
+    tplLabel:SetPoint("TOPLEFT", templates, "TOP", 12, -66)
     tplLabel:SetWidth(250)
-    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -6)
+    tplBox:SetPoint("TOPLEFT", tplLabel, "BOTTOMLEFT", 4, -8)
     tplHint:SetWidth(280)
 
     local subCategory = Settings.RegisterCanvasLayoutSubcategory(NS.mainCategory, panel, panel.name)
