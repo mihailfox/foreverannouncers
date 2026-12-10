@@ -146,7 +146,7 @@ local function CreateOptionsPanel(db)
 
     local dispellableOnlyCB = NS.CreateOptionsCheckbox(
         categories,
-        "Only announce controls caused by a dispellable debuff (Magic / Curse / Poison / Disease)",
+        "Only announce controls caused by dispellable debuffs",
         db.onlyDispellable,
         function(value) db.onlyDispellable = value end
     )
