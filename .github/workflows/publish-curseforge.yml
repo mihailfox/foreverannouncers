@@ -184,7 +184,7 @@ jobs:
           CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
-          WOW_FOREVER_GAME_VERSION: "1.60.1"
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
         shell: bash
         run: |
           set -euo pipefail
@@ -197,13 +197,18 @@ jobs:
             echo "Missing or invalid GitHub Actions secret: CF_PROJECT_ID."
             exit 1
           fi
+          if [[ -z "${CF_GAME_VERSION}" ]]; then
+            echo "Missing GitHub Actions variable: CF_GAME_VERSION."
+            echo "Set CF_GAME_VERSION under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
 
           CHANGELOG="$(cat dist/changelog.md)"
           METADATA="$(jq -n \
             --arg changelog "${CHANGELOG}" \
             --arg releaseType "${RELEASE_TYPE}" \
             --arg displayName "Forever Announcers ${RELEASE_TAG}" \
-            --arg gameVersion "${WOW_FOREVER_GAME_VERSION}" \
+            --arg gameVersion "${CF_GAME_VERSION}" \
             '{
               changelog: $changelog,
               changelogType: "markdown",
