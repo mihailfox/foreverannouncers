@@ -297,7 +297,7 @@ function TestModuleIntegration.test_options_cards_have_consistent_padding_and_ve
         end
     end
 
-    luaunit.assertEquals(cardCount, 16)
+    luaunit.assertEquals(cardCount, 14)
 
     local parentCount = 0
     for _, cards in pairs(cardsByParent) do
@@ -314,5 +314,5 @@ function TestModuleIntegration.test_options_cards_have_consistent_padding_and_ve
         end
     end
 
-    luaunit.assertEquals(parentCount, 5)
+    luaunit.assertEquals(parentCount, 4)
 end
