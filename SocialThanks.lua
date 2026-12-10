@@ -369,7 +369,7 @@ end
 local function CreateOptionsPanel(db)
     local panel = CreateFrame("Frame")
     panel.name = "Social Thanks"
-    local content = NS.CreateScrollableOptionsPanel(panel, 720)
+    local content = NS.CreateScrollableOptionsPanel(panel, 750)
 
     NS.CreateOptionsHeader(
         content,
@@ -451,7 +451,7 @@ local function CreateOptionsPanel(db)
         content,
         "WHISPER MESSAGE",
         "Customize the response. Multiple buffs from one player are combined into one message.",
-        252,
+        278,
         116
     )
 
@@ -483,7 +483,7 @@ local function CreateOptionsPanel(db)
         content,
         "IGNORE FILTERS",
         "Enter comma-separated values. Player names are matched case-insensitively.",
-        380,
+        406,
         142
     )
 
@@ -519,7 +519,7 @@ local function CreateOptionsPanel(db)
         content,
         "TIMING",
         "Adjust filtering and response pacing.",
-        538,
+        564,
         148
     )
 
