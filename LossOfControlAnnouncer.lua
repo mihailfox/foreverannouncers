@@ -161,13 +161,14 @@ local function CreateOptionsPanel(db)
     }
 
     for index, category in ipairs(LOC_CATEGORIES) do
+        local categoryKey = category.key
         local column = index % 2 == 1 and 18 or 340
         local row = math.floor((index - 1) / 2)
         local checkbox = NS.CreateOptionsCheckbox(
             categories,
             categoryLabels[index] or category.label,
-            db.types[category.key],
-            function(value) db.types[category.key] = value end
+            db.types[categoryKey],
+            function(value) db.types[categoryKey] = value end
         )
         checkbox:SetPoint("TOPLEFT", categories, "TOPLEFT", column, -91 - (row * 43))
         checkbox.Text:SetWidth(278)
