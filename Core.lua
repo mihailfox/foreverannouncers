@@ -217,12 +217,12 @@ function NS.CreateSlider(parent, labelText, minVal, maxVal, step, initialVal, on
     return slider
 end
 
-function NS.CreateTemplateBox(parent, labelText, hintText, initialText, defaultText, onChanged)
+function NS.CreateTemplateBox(parent, labelText, hintText, initialText, defaultText, onChanged, inputWidth)
     local label = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     label:SetText(labelText)
 
     local editBox = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-    editBox:SetSize(340, 22)
+    editBox:SetSize(inputWidth or 340, 22)
     editBox:SetAutoFocus(false)
     editBox:SetText(initialText or defaultText)
     editBox:SetCursorPosition(0)
@@ -252,6 +252,99 @@ function NS.CreateTemplateBox(parent, labelText, hintText, initialText, defaultT
     end)
 
     return label, editBox, hint
+end
+
+-- Shared visual building blocks for all Settings canvas pages.
+-- Keep these helpers deliberately lightweight and compatible with the WoW UI API.
+function NS.CreateOptionsHeader(parent, titleText, subtitleText)
+    local accent = parent:CreateTexture(nil, "ARTWORK")
+    accent:SetTexture("Interface\\Buttons\\WHITE8X8")
+    accent:SetVertexColor(0.20, 0.62, 0.92, 1)
+    accent:SetSize(3, 38)
+    accent:SetPoint("TOPLEFT", parent, "TOPLEFT", 17, -17)
+
+    local icon = parent:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(30, 30)
+    icon:SetTexture(ADDON_ICON)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetPoint("LEFT", accent, "RIGHT", 10, 0)
+
+    local title = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
+    title:SetText(titleText)
+    title:SetTextColor(1, 0.82, 0.35)
+
+    local subtitle = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    subtitle:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -6)
+    subtitle:SetWidth(650)
+    subtitle:SetJustifyH("LEFT")
+    subtitle:SetText(subtitleText or "")
+
+    return 72
+end
+
+function NS.CreateOptionsCard(parent, titleText, descriptionText, topOffset, height)
+    local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    card:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -topOffset)
+    card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -16, -topOffset)
+    card:SetHeight(height)
+    card:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = false,
+        edgeSize = 12,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 }
+    })
+    card:SetBackdropColor(0.025, 0.035, 0.055, 0.92)
+    card:SetBackdropBorderColor(0.24, 0.34, 0.46, 0.85)
+
+    local accent = card:CreateTexture(nil, "ARTWORK")
+    accent:SetTexture("Interface\\Buttons\\WHITE8X8")
+    accent:SetVertexColor(0.20, 0.62, 0.92, 0.9)
+    accent:SetSize(2, 22)
+    accent:SetPoint("TOPLEFT", card, "TOPLEFT", 13, -11)
+
+    local heading = card:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    heading:SetPoint("LEFT", accent, "RIGHT", 8, 0)
+    heading:SetText(titleText)
+    heading:SetTextColor(0.55, 0.78, 1)
+
+    if descriptionText and descriptionText ~= "" then
+        local description = card:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        description:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -34)
+        description:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -34)
+        description:SetJustifyH("LEFT")
+        description:SetText(descriptionText)
+    end
+
+    local divider = card:CreateTexture(nil, "ARTWORK")
+    divider:SetTexture("Interface\\Buttons\\WHITE8X8")
+    divider:SetVertexColor(0.24, 0.34, 0.46, 0.55)
+    divider:SetHeight(1)
+    divider:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -43)
+    divider:SetPoint("TOPRIGHT", card, "TOPRIGHT", -14, -43)
+
+    return card
+end
+
+function NS.CreateOptionsCheckbox(parent, labelText, initialValue, onChanged)
+    local checkbox = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
+    checkbox:SetSize(26, 26)
+    checkbox.Text:SetFontObject("GameFontHighlight")
+    checkbox.Text:SetText(labelText)
+    checkbox:SetChecked(initialValue and true or false)
+    checkbox:SetScript("OnClick", function(self)
+        onChanged(self:GetChecked())
+    end)
+    return checkbox
+end
+
+function NS.CreateOptionsButton(parent, labelText, width, onClick)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(width or 110, 26)
+    button:SetText(labelText)
+    button:SetScript("OnClick", onClick)
+    return button
 end
 
 -- Custom Right-Click Dropdown Menu
@@ -475,66 +568,62 @@ local function CreateParentPanel(minimapDB)
     local panel = CreateFrame("Frame")
     panel.name = "Forever Announcers"
 
-    local headerIcon = panel:CreateTexture(nil, "ARTWORK")
-    headerIcon:SetSize(28, 28)
-    headerIcon:SetTexture(ADDON_ICON)
-    headerIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    headerIcon:SetPoint("TOPLEFT", 16, -16)
+    NS.CreateOptionsHeader(
+        panel,
+        "Forever Announcers",
+        "Choose an announcer to configure. Changes are saved automatically."
+    )
 
-    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("LEFT", headerIcon, "RIGHT", 10, 0)
-    title:SetText("Forever Announcers")
+    local navigation = NS.CreateOptionsCard(
+        panel,
+        "ANNOUNCER SETTINGS",
+        "Configure what gets announced, when it is announced, and where messages are sent.",
+        82,
+        166
+    )
 
-    local sub = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    sub:SetPoint("TOPLEFT", headerIcon, "BOTTOMLEFT", 0, -10)
-    sub:SetText("Expand Forever Announcers on the left or click a section below:")
+    local function AddNavigationButton(text, x, y, categoryGetter)
+        local button = NS.CreateOptionsButton(navigation, text, 270, function()
+            local categoryID = categoryGetter()
+            if categoryID then
+                Settings.OpenToCategory(categoryID)
+            end
+        end)
+        button:SetPoint("TOPLEFT", navigation, "TOPLEFT", x, y)
+        return button
+    end
 
-    local debuffBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    debuffBtn:SetSize(155, 26)
-    debuffBtn:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -16)
-    debuffBtn:SetText("Debuffs (/fda)")
-    debuffBtn:SetScript("OnClick", function()
-        if NS.debuffCategoryID then Settings.OpenToCategory(NS.debuffCategoryID) end
-    end)
+    AddNavigationButton("Debuff Announcer", 18, -55, function() return NS.debuffCategoryID end)
+    AddNavigationButton("Missing Buffs", 334, -55, function() return NS.buffCategoryID end)
+    AddNavigationButton("Loss of Control", 18, -105, function() return NS.locCategoryID end)
+    AddNavigationButton("Social Thanks", 334, -105, function() return NS.socialThanksCategoryID end)
 
-    local buffBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    buffBtn:SetSize(155, 26)
-    buffBtn:SetPoint("LEFT", debuffBtn, "RIGHT", 10, 0)
-    buffBtn:SetText("Missing Buffs (/fba)")
-    buffBtn:SetScript("OnClick", function()
-        if NS.buffCategoryID then Settings.OpenToCategory(NS.buffCategoryID) end
-    end)
+    local utility = NS.CreateOptionsCard(
+        panel,
+        "MINIMAP",
+        "Keep the minimap shortcut visible for quick access to the settings.",
+        266,
+        92
+    )
 
-    local locBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    locBtn:SetSize(165, 26)
-    locBtn:SetPoint("LEFT", buffBtn, "RIGHT", 10, 0)
-    locBtn:SetText("Loss of Control (/floc)")
-    locBtn:SetScript("OnClick", function()
-        if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
-    end)
-
-    local socialBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    socialBtn:SetSize(155, 26)
-    socialBtn:SetPoint("TOPLEFT", debuffBtn, "BOTTOMLEFT", 0, -12)
-    socialBtn:SetText("Social Thanks (/fthanks)")
-    socialBtn:SetScript("OnClick", function()
-        if NS.socialThanksCategoryID then Settings.OpenToCategory(NS.socialThanksCategoryID) end
-    end)
-
-    local minimapCB = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
-    minimapCB:SetPoint("TOPLEFT", socialBtn, "BOTTOMLEFT", 0, -14)
-    minimapCB.Text:SetText("Show Minimap Button")
-    minimapCB:SetChecked(not minimapDB.hide)
-    minimapCB:SetScript("OnClick", function(self)
-        minimapDB.hide = not self:GetChecked()
-        if NS.minimapButton then
-            if minimapDB.hide then
-                NS.minimapButton:Hide()
-            else
-                NS.minimapButton:Show()
+    local minimapCB = NS.CreateOptionsCheckbox(
+        utility,
+        "Show Minimap Button",
+        not minimapDB.hide,
+        function(value)
+            minimapDB.hide = not value
+            if NS.minimapButton then
+                if minimapDB.hide then
+                    NS.minimapButton:Hide()
+                else
+                    NS.minimapButton:Show()
+                end
             end
         end
-    end)
+    )
+    minimapCB:SetPoint("TOPLEFT", utility, "TOPLEFT", 18, -53)
+
+    panel:SetHeight(390)
 
     local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
     Settings.RegisterAddOnCategory(category)
