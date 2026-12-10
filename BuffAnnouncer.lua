@@ -333,7 +333,7 @@ local function CreateOptionsPanel(db)
     local checkNowBtn = NS.CreateOptionsButton(general, "Check Now", 100, function()
         CheckAndRequestBuffs(db, true)
     end)
-    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -310, -49)
+    checkNowBtn:SetPoint("TOPRIGHT", general, "TOPRIGHT", -322, -49)
 
     local testBtn = NS.CreateOptionsButton(general, "Test Alert", 96, function()
         local msg = FormatBuffMessage(db.template, "Fortitude, Blessing of Kings")
@@ -362,8 +362,8 @@ local function CreateOptionsPanel(db)
     for index, buff in ipairs(ALL_BUFFS) do
         local buffKey = buff.key
         local buffLabel = buff.label
-        local columnX = index <= 6 and 18 or 340
-        local row = index <= 6 and index or (index - 6)
+        local isRightColumn = index > 6
+        local row = isRightColumn and (index - 6) or index
         local rowButton
         local function RefreshButton()
             local mode = db.overrides[buffKey] or "AUTO"
@@ -375,11 +375,15 @@ local function CreateOptionsPanel(db)
             RefreshButton()
         end)
         rowButton:SetSize(92, 24)
-        rowButton:SetPoint("TOPLEFT", priority, "TOPLEFT", columnX, -55 - ((row - 1) * 32))
+        if isRightColumn then
+            rowButton:SetPoint("TOPLEFT", priority, "TOP", 0, -55 - ((row - 1) * 32))
+        else
+            rowButton:SetPoint("TOPLEFT", priority, "TOPLEFT", 18, -55 - ((row - 1) * 32))
+        end
 
         local label = priority:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
         label:SetPoint("LEFT", rowButton, "RIGHT", 8, 0)
-        label:SetWidth(205)
+        label:SetWidth(180)
         label:SetJustifyH("LEFT")
         label:SetText(buffLabel)
 
