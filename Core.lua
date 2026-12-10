@@ -276,8 +276,9 @@ function NS.CreateOptionsHeader(parent, titleText, subtitleText)
 
     local subtitle = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -6)
-    subtitle:SetWidth(650)
+    subtitle:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, -36)
     subtitle:SetJustifyH("LEFT")
+    subtitle:SetWordWrap(true)
     subtitle:SetText(subtitleText or "")
 
     return 72
@@ -345,6 +346,44 @@ function NS.CreateOptionsButton(parent, labelText, width, onClick)
     button:SetText(labelText)
     button:SetScript("OnClick", onClick)
     return button
+end
+
+-- Put the options page content in a scroll child. Settings canvas panels do
+-- not automatically scroll their contents, so every category page needs its
+-- own viewport and content frame.
+function NS.CreateScrollableOptionsPanel(panel, contentHeight)
+    local scrollFrame = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -6)
+    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 6)
+    scrollFrame:EnableMouseWheel(true)
+
+    local content = CreateFrame("Frame", nil, scrollFrame)
+    content:SetSize(640, contentHeight)
+    scrollFrame:SetScrollChild(content)
+
+    local function UpdateContentWidth(self, width)
+        local availableWidth = width or self:GetWidth()
+        if availableWidth and availableWidth > 40 then
+            content:SetWidth(availableWidth - 8)
+        end
+    end
+
+    scrollFrame:SetScript("OnSizeChanged", UpdateContentWidth)
+    UpdateContentWidth(scrollFrame, scrollFrame:GetWidth())
+
+    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
+        local current = self:GetVerticalScroll() or 0
+        local maxScroll = self:GetVerticalScrollRange()
+        if not maxScroll then
+            maxScroll = math.max(0, content:GetHeight() - self:GetHeight())
+        end
+        local step = math.max(60, self:GetHeight() * 0.25)
+        self:SetVerticalScroll(math.max(0, math.min(maxScroll, current - (delta * step))))
+    end)
+
+    panel.optionsScrollFrame = scrollFrame
+    panel.optionsContent = content
+    return content
 end
 
 -- Custom Right-Click Dropdown Menu
