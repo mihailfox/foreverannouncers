@@ -30,6 +30,7 @@ local function newIntegratedEnv(overrides)
             enabled = overrides.debuffEnabled ~= false,
             cooldown = overrides.debuffCooldown or 5,
             minDuration = 0,
+            groupJoinDelay = overrides.groupJoinDelay == nil and 0 or overrides.groupJoinDelay,
             channel = "PARTY",
             template = "Debuff: {spell} [{type}]"
         },
@@ -72,6 +73,7 @@ function TestModuleIntegration.test_all_three_modules_share_one_runtime_and_pres
     local polymorph = makeAura(11001, "Polymorph", "Magic", 201)
 
     env:fire("GROUP_ROSTER_UPDATE")
+    env:advance(0) -- Complete the configured zero-second join baseline.
     env:setAuras({ polymorph })
     env:fireAuraUpdate()
     makeLOC(env, 1, 11001, "Polymorph")

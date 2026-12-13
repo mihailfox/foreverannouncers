@@ -20,6 +20,7 @@ globals = {
     "TestPhase5Diagnostics",
     "TestModuleIntegration",
     "TestSocialThanks",
+    "TestMinimapSync",
 }
 
 -- WoW client API globals referenced by the addon.

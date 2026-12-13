@@ -398,14 +398,7 @@ local function CreateOptionsPanel(db)
         "Enable automatic thank-you responses",
         db.enabled,
         function(value)
-            db.enabled = value
-            activeAuras = nil
-            if db.enabled then
-                EstablishAuraBaseline(db)
-            else
-                pendingByCaster = {}
-                auraBaselinePending = true
-            end
+            NS.SetModuleEnabled("socialThanks", value)
         end
     )
     enabledCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
@@ -579,6 +572,17 @@ function NS.InitSocialThanks()
     end
 
     RefreshIgnoreLists(db)
+
+    NS.RegisterModuleEnableHandler("socialThanks", function(enabled)
+        activeAuras = nil
+        if enabled then
+            EstablishAuraBaseline(db)
+        else
+            pendingByCaster = {}
+            auraBaselinePending = true
+        end
+    end)
+
     CreateOptionsPanel(db)
 
     local frame = CreateFrame("Frame")

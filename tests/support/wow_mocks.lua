@@ -652,26 +652,40 @@ function M.new(options)
     end
 
     env.NS = namespace
-    env.db = {
-        debuffs = options.debuffDB or {},
-        buffs = options.buffDB or {},
-        loc = options.locDB or {},
-        socialThanks = options.socialThanksDB or {}
-    }
-    namespace.db = env.db
-    namespace.mainCategory = {}
 
-    if options.debuffs then
-        namespace.InitDebuffs()
-    end
-    if options.buffs then
-        namespace.InitBuffs()
-    end
-    if options.loc then
-        namespace.InitLOC()
-    end
-    if options.socialThanks then
-        namespace.InitSocialThanks()
+    if options.coreInit then
+        -- Exercise Core.lua's real ADDON_LOADED initialization path with
+        -- caller-provided SavedVariables rather than manually initializing
+        -- feature modules as the isolated-module tests do.
+        setGlobal("ForeverAnnouncersDB", options.savedVariables or {})
+        for _, frame in ipairs(env.frames) do
+            if frame.registeredEvents.ADDON_LOADED and frame.scripts.OnEvent then
+                frame.scripts.OnEvent(frame, "ADDON_LOADED", addonName)
+            end
+        end
+        env.db = ForeverAnnouncersDB
+    else
+        env.db = {
+            debuffs = options.debuffDB or {},
+            buffs = options.buffDB or {},
+            loc = options.locDB or {},
+            socialThanks = options.socialThanksDB or {}
+        }
+        namespace.db = env.db
+        namespace.mainCategory = {}
+
+        if options.debuffs then
+            namespace.InitDebuffs()
+        end
+        if options.buffs then
+            namespace.InitBuffs()
+        end
+        if options.loc then
+            namespace.InitLOC()
+        end
+        if options.socialThanks then
+            namespace.InitSocialThanks()
+        end
     end
 
     function env:runSlashCommand(line)
