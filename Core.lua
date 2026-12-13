@@ -388,129 +388,177 @@ end
 
 -- Custom Right-Click Dropdown Menu
 local dropdownMenu
+
+local MODULE_TOGGLE_BINDINGS = {
+    { databaseKey = "debuffs", menuKey = "cbDebuff", panelKey = "debuffEnableCB" },
+    { databaseKey = "buffs", menuKey = "cbBuff", panelKey = "buffEnableCB" },
+    { databaseKey = "loc", menuKey = "cbLOC", panelKey = "locEnableCB" },
+    { databaseKey = "socialThanks", menuKey = "cbSocial", panelKey = "socialThanksEnableCB" },
+}
+
+-- Keep the quick-menu controls and the individual settings-page checkboxes
+-- synchronized with the SavedVariables database.
+function NS.RefreshModuleToggleControls()
+    if not NS.db then
+        return
+    end
+
+    for _, binding in ipairs(MODULE_TOGGLE_BINDINGS) do
+        local moduleDB = NS.db[binding.databaseKey]
+        if moduleDB then
+            local enabled = moduleDB.enabled == true
+            local panelCheckbox = NS[binding.panelKey]
+            local menuCheckbox = dropdownMenu and dropdownMenu[binding.menuKey]
+
+            if panelCheckbox then
+                panelCheckbox:SetChecked(enabled)
+            end
+            if menuCheckbox then
+                menuCheckbox:SetChecked(enabled)
+            end
+        end
+    end
+end
+
+NS.moduleEnableHandlers = {}
+
+function NS.RegisterModuleEnableHandler(moduleKey, handler)
+    if type(moduleKey) ~= "string" or type(handler) ~= "function" then
+        return
+    end
+    NS.moduleEnableHandlers[moduleKey] = handler
+end
+
+function NS.SetModuleEnabled(moduleKey, enabled)
+    local moduleDB = NS.db and NS.db[moduleKey]
+    if not moduleDB then
+        return
+    end
+
+    enabled = enabled == true
+    local changed = moduleDB.enabled ~= enabled
+    moduleDB.enabled = enabled
+
+    NS.RefreshModuleToggleControls()
+
+    local handler = changed and NS.moduleEnableHandlers[moduleKey]
+    if handler then
+        handler(enabled)
+    end
+end
+
+local function CreateMinimapDropdown()
+    if dropdownMenu then
+        NS.RefreshModuleToggleControls()
+        return
+    end
+
+    dropdownMenu = CreateFrame("Frame", "ForeverAnnouncersDropdown", UIParent, "BackdropTemplate")
+    dropdownMenu:SetSize(245, 285)
+    dropdownMenu:SetFrameStrata("DIALOG")
+    dropdownMenu:SetClampedToScreen(true)
+    dropdownMenu:SetBackdrop({
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 14,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+
+    local title = dropdownMenu:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    title:SetPoint("TOPLEFT", 12, -10)
+    title:SetText("Forever Announcers")
+
+    local function AddToggle(yOffset, labelText, moduleKey, menuKey)
+        local cb = CreateFrame("CheckButton", nil, dropdownMenu, "UICheckButtonTemplate")
+        cb:SetSize(22, 22)
+        cb:SetPoint("TOPLEFT", 10, yOffset)
+        cb.Text:SetFontObject("GameFontHighlightSmall")
+        cb.Text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
+        cb.Text:SetText(labelText)
+        cb:SetScript("OnClick", function(self)
+            NS.SetModuleEnabled(moduleKey, self:GetChecked())
+        end)
+        cb.Refresh = function()
+            local moduleDB = NS.db and NS.db[moduleKey]
+            cb:SetChecked(moduleDB and moduleDB.enabled == true or false)
+        end
+        dropdownMenu[menuKey] = cb
+        return cb
+    end
+
+    AddToggle(-30, "Debuff Announcer", "debuffs", "cbDebuff")
+    AddToggle(-54, "Missing Buffs Announcer", "buffs", "cbBuff")
+    AddToggle(-78, "Loss of Control Announcer", "loc", "cbLOC")
+    AddToggle(-102, "Social Thanks", "socialThanks", "cbSocial")
+
+    local function AddMenuBtn(yOffset, buttonText, onClick)
+        local button = CreateFrame("Button", nil, dropdownMenu, "UIPanelButtonTemplate")
+        button:SetSize(191, 20)
+        button:SetPoint("TOPLEFT", 12, yOffset)
+        button:SetText(buttonText)
+        button:SetScript("OnClick", function()
+            dropdownMenu:Hide()
+            onClick()
+        end)
+        return button
+    end
+
+    AddMenuBtn(-132, "Check Missing Buffs Now", function()
+        if SlashCmdList["FOREVERBUFF"] then
+            SlashCmdList["FOREVERBUFF"]("check")
+        end
+    end)
+
+    AddMenuBtn(-158, "Debuff Options (/fda)", function()
+        if NS.debuffCategoryID then Settings.OpenToCategory(NS.debuffCategoryID) end
+    end)
+
+    AddMenuBtn(-184, "Missing Buffs Options (/fba)", function()
+        if NS.buffCategoryID then Settings.OpenToCategory(NS.buffCategoryID) end
+    end)
+
+    AddMenuBtn(-210, "Loss of Control (/floc)", function()
+        if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
+    end)
+
+    AddMenuBtn(-236, "Social Thanks (/fthanks)", function()
+        if NS.socialThanksCategoryID then Settings.OpenToCategory(NS.socialThanksCategoryID) end
+    end)
+
+    dropdownMenu:SetScript("OnShow", function()
+        NS.RefreshModuleToggleControls()
+        dropdownMenu.openTime = GetTime()
+    end)
+
+    dropdownMenu:SetScript("OnUpdate", function(self)
+        local owner = self.ownerButton
+        if owner and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then
+            if (GetTime() - (self.openTime or 0)) > 0.15
+                and not self:IsMouseOver() and not owner:IsMouseOver() then
+                self:Hide()
+            end
+        end
+    end)
+
+    dropdownMenu:Hide()
+    NS.minimapMenu = dropdownMenu
+    NS.RefreshModuleToggleControls()
+end
+
 local function ToggleMinimapDropdown(owner)
-    if dropdownMenu and dropdownMenu:IsShown() then
+    if not dropdownMenu then
+        CreateMinimapDropdown()
+    end
+
+    if dropdownMenu:IsShown() then
         dropdownMenu:Hide()
         return
     end
 
-    if not dropdownMenu then
-        dropdownMenu = CreateFrame("Frame", "ForeverAnnouncersDropdown", UIParent, "BackdropTemplate")
-        dropdownMenu:SetSize(245, 285)
-        dropdownMenu:SetFrameStrata("DIALOG")
-        dropdownMenu:SetClampedToScreen(true)
-        dropdownMenu:SetBackdrop({
-            bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true, tileSize = 16, edgeSize = 14,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 },
-        })
-
-        local title = dropdownMenu:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        title:SetPoint("TOPLEFT", 12, -10)
-        title:SetText("Forever Announcers")
-
-        local function AddToggle(yOffset, labelText, getFunc, setFunc)
-            local cb = CreateFrame("CheckButton", nil, dropdownMenu, "UICheckButtonTemplate")
-            cb:SetSize(22, 22)
-            cb:SetPoint("TOPLEFT", 10, yOffset)
-            cb.Text:SetFontObject("GameFontHighlightSmall")
-            cb.Text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-            cb.Text:SetText(labelText)
-            cb:SetScript("OnClick", function(self)
-                setFunc(self:GetChecked())
-            end)
-            cb.Refresh = function()
-                cb:SetChecked(getFunc())
-            end
-            return cb
-        end
-
-        dropdownMenu.cbDebuff = AddToggle(-30, "Debuff Announcer",
-            function() return NS.db.debuffs.enabled end,
-            function(v)
-                NS.db.debuffs.enabled = v
-                if NS.debuffEnableCB then NS.debuffEnableCB:SetChecked(v) end
-            end
-        )
-
-        dropdownMenu.cbBuff = AddToggle(-54, "Missing Buffs Announcer",
-            function() return NS.db.buffs.enabled end,
-            function(v)
-                NS.db.buffs.enabled = v
-                if NS.buffEnableCB then NS.buffEnableCB:SetChecked(v) end
-            end
-        )
-
-        dropdownMenu.cbLOC = AddToggle(-78, "Loss of Control Announcer",
-            function() return NS.db.loc.enabled end,
-            function(v)
-                NS.db.loc.enabled = v
-                if NS.locEnableCB then NS.locEnableCB:SetChecked(v) end
-            end
-        )
-
-        dropdownMenu.cbSocial = AddToggle(-102, "Social Thanks",
-            function() return NS.db.socialThanks.enabled end,
-            function(v)
-                NS.db.socialThanks.enabled = v
-                if NS.socialThanksEnableCB then NS.socialThanksEnableCB:SetChecked(v) end
-            end
-        )
-
-        local function AddMenuBtn(yOffset, text, onClick)
-            local b = CreateFrame("Button", nil, dropdownMenu, "UIPanelButtonTemplate")
-            b:SetSize(191, 20)
-            b:SetPoint("TOPLEFT", 12, yOffset)
-            b:SetText(text)
-            b:SetScript("OnClick", function()
-                dropdownMenu:Hide()
-                onClick()
-            end)
-            return b
-        end
-
-        AddMenuBtn(-132, "Check Missing Buffs Now", function()
-            if SlashCmdList["FOREVERBUFF"] then
-                SlashCmdList["FOREVERBUFF"]("check")
-            end
-        end)
-
-        AddMenuBtn(-158, "Debuff Options (/fda)", function()
-            if NS.debuffCategoryID then Settings.OpenToCategory(NS.debuffCategoryID) end
-        end)
-
-        AddMenuBtn(-184, "Missing Buffs Options (/fba)", function()
-            if NS.buffCategoryID then Settings.OpenToCategory(NS.buffCategoryID) end
-        end)
-
-        AddMenuBtn(-210, "Loss of Control (/floc)", function()
-            if NS.locCategoryID then Settings.OpenToCategory(NS.locCategoryID) end
-        end)
-
-        AddMenuBtn(-236, "Social Thanks (/fthanks)", function()
-            if NS.socialThanksCategoryID then Settings.OpenToCategory(NS.socialThanksCategoryID) end
-        end)
-
-        dropdownMenu:SetScript("OnShow", function()
-            dropdownMenu.cbDebuff:Refresh()
-            dropdownMenu.cbBuff:Refresh()
-            dropdownMenu.cbLOC:Refresh()
-            dropdownMenu.cbSocial:Refresh()
-            dropdownMenu.openTime = GetTime()
-        end)
-
-        dropdownMenu:SetScript("OnUpdate", function(self)
-            if IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton") then
-                if (GetTime() - (self.openTime or 0)) > 0.15 and not self:IsMouseOver() and not owner:IsMouseOver() then
-                    self:Hide()
-                end
-            end
-        end)
-    end
-
+    dropdownMenu.ownerButton = owner
     dropdownMenu:ClearAllPoints()
     dropdownMenu:SetPoint("TOPRIGHT", owner, "BOTTOMLEFT", 0, 0)
+    NS.RefreshModuleToggleControls()
     dropdownMenu:Show()
 end
 
@@ -665,6 +713,7 @@ local function CreateParentPanel(minimapDB)
         end
     )
     minimapCB:SetPoint("TOPLEFT", utility, "TOPLEFT", 18, -66)
+    NS.minimapEnableCB = minimapCB
 
     panel:SetHeight(430)
 
@@ -694,6 +743,11 @@ initFrame:SetScript("OnEvent", function(_self, _event, arg1)
     if NS.InitBuffs then NS.InitBuffs() end
     if NS.InitLOC then NS.InitLOC() end
     if NS.InitSocialThanks then NS.InitSocialThanks() end
+
+    -- Build the quick menu during addon initialization, not on first click.
+    -- This ensures its saved toggle states are populated before it is opened.
+    CreateMinimapDropdown()
+    NS.RefreshModuleToggleControls()
 
     SLASH_FOREVERANNOUNCERS1 = "/fa"
     SlashCmdList["FOREVERANNOUNCERS"] = function()
