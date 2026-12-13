@@ -134,23 +134,198 @@ function TestDebuffProcessing:test_pending_debuff_is_suppressed_when_loc_announc
     luaunit.assertEquals(#self.env.chatMessages, 2)
 end
 
-function TestDebuffProcessing:test_pending_entry_waits_until_party_channel_becomes_available()
+function TestDebuffProcessing:test_pending_solo_debuff_is_baselined_after_joining_group()
     self.env = newDebuffEnv({
         enabled = true,
         cooldown = 5,
         minDuration = 0,
+        groupJoinDelay = 5,
         channel = "PARTY"
     })
     self.env:setGroupAvailable(false)
-    self.env:setAuras({ makeAura(5001, "Queued Until Group", "Magic", 51) })
+    local existing = makeAura(5001, "Existing Before Group", "Magic", 51)
+    self.env:setAuras({ existing })
     self.env:fireAuraUpdate()
 
     luaunit.assertEquals(#self.env.chatMessages, 0)
 
     self.env:setGroupAvailable(true)
     self.env:fire("GROUP_ROSTER_UPDATE")
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    self.env:advance(5)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    local newlyApplied = makeAura(5002, "Applied After Join Delay", "Magic", 52)
+    self.env:setAuras({ existing, newlyApplied })
+    self.env:fireAuraUpdate()
+
     luaunit.assertEquals(#self.env.chatMessages, 1)
-    luaunit.assertStrContains(self.env.chatMessages[1].message, "Queued Until Group")
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "Applied After Join Delay")
+end
+
+function TestDebuffProcessing:test_group_join_delay_baselines_existing_auras_then_resumes_detection()
+    self.env = newDebuffEnv({
+        enabled = true,
+        cooldown = 5,
+        minDuration = 0,
+        groupJoinDelay = 5,
+        channel = "PARTY"
+    })
+
+    local existing = makeAura(5101, "Existing On Group Join", "Magic", 61)
+    self.env:setAuras({ existing })
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:fireAuraUpdate()
+    self.env:advance(4.99)
+
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    self.env:advance(0.01)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    local newlyApplied = makeAura(5102, "New Debuff After Baseline", "Curse", 62)
+    self.env:setAuras({ existing, newlyApplied })
+    self.env:fireAuraUpdate()
+
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "New Debuff After Baseline")
+end
+
+function TestDebuffProcessing:test_repeated_group_roster_changes_restart_the_delay_and_invalidate_old_timers()
+    self.env = newDebuffEnv({
+        enabled = true,
+        cooldown = 5,
+        minDuration = 0,
+        groupJoinDelay = 5,
+        channel = "PARTY"
+    })
+
+    local existing = makeAura(5201, "Existing Through Roster Changes", "Magic", 71)
+    local appliedDuringDelay = makeAura(5202, "Applied During Roster Delay", "Poison", 72)
+    self.env:setAuras({ existing })
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:advance(3)
+
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:setAuras({ existing, appliedDuringDelay })
+    self.env:fireAuraUpdate()
+
+    -- The first timer would expire here; it must not end the restarted delay.
+    self.env:advance(2)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    self.env:advance(2.99)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    self.env:advance(0.01)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    local newlyApplied = makeAura(5203, "Applied After Latest Delay", "Disease", 73)
+    self.env:setAuras({ existing, appliedDuringDelay, newlyApplied })
+    self.env:fireAuraUpdate()
+
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "Applied After Latest Delay")
+end
+
+function TestDebuffProcessing:test_leaving_and_rejoining_group_cancels_stale_join_timer()
+    self.env = newDebuffEnv({
+        enabled = true,
+        cooldown = 5,
+        minDuration = 0,
+        groupJoinDelay = 5,
+        channel = "PARTY"
+    })
+
+    local existing = makeAura(5301, "Existing After Rejoin", "Magic", 81)
+    self.env:setAuras({ existing })
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:advance(2)
+
+    self.env:setGroupAvailable(false)
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:advance(2)
+
+    self.env:setGroupAvailable(true)
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:advance(1)
+
+    -- The first join timer expires at t=5, but the second join timer is still active.
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+    self.env:advance(4)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    local newlyApplied = makeAura(5302, "Applied After Rejoin Baseline", "Magic", 82)
+    self.env:setAuras({ existing, newlyApplied })
+    self.env:fireAuraUpdate()
+
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "Applied After Rejoin Baseline")
+end
+
+function TestDebuffProcessing:test_group_join_delay_can_be_set_to_zero()
+    self.env = newDebuffEnv({
+        enabled = true,
+        cooldown = 5,
+        minDuration = 0,
+        groupJoinDelay = 0,
+        channel = "PARTY"
+    })
+    local existing = makeAura(5401, "Immediate Baseline", "Magic", 91)
+    self.env:setAuras({ existing })
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:advance(0)
+    self.env:fireAuraUpdate()
+
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+end
+
+function TestDebuffProcessing:test_group_join_baseline_waits_for_aura_restrictions_to_lift()
+    self.env = newDebuffEnv({
+        enabled = true,
+        cooldown = 5,
+        minDuration = 0,
+        groupJoinDelay = 1,
+        channel = "PARTY"
+    })
+    local existing = makeAura(5501, "Aura During Restricted Join", "Magic", 101)
+    self.env:fire("GROUP_ROSTER_UPDATE")
+    self.env:setAuraDataRestricted(true)
+    self.env:setAuras({ existing })
+    self.env:advance(1)
+
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    self.env:setAuraDataRestricted(false)
+    self.env:fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+    luaunit.assertEquals(#self.env.chatMessages, 0)
+
+    local newlyApplied = makeAura(5502, "Applied After Restricted Baseline", "Curse", 102)
+    self.env:setAuras({ existing, newlyApplied })
+    self.env:fireAuraUpdate()
+
+    luaunit.assertEquals(#self.env.chatMessages, 1)
+    luaunit.assertStrContains(self.env.chatMessages[1].message, "Applied After Restricted Baseline")
+end
+
+function TestDebuffProcessing:test_group_join_delay_defaults_to_five_seconds_and_is_configurable()
+    luaunit.assertEquals(self.env.db.debuffs.groupJoinDelay, 5)
+
+    local delaySlider
+    for _, frame in ipairs(self.env.frames) do
+        if frame.frameType == "Slider"
+            and frame.Text
+            and string.find(frame.Text:GetText() or "", "Group Join Delay", 1, true) then
+            delaySlider = frame
+            break
+        end
+    end
+
+    luaunit.assertNotNil(delaySlider)
+    luaunit.assertNotNil(delaySlider.scripts.OnValueChanged)
+    delaySlider.scripts.OnValueChanged(delaySlider, 8.5)
+    luaunit.assertEquals(self.env.db.debuffs.groupJoinDelay, 8.5)
 end
 
 function TestDebuffProcessing:test_minimum_duration_filter_is_applied()
