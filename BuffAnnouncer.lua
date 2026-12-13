@@ -324,7 +324,7 @@ local function CreateOptionsPanel(db)
         general,
         "Enable Automatic Requests (Out of Combat)",
         db.enabled,
-        function(value) db.enabled = value end
+        function(value) NS.SetModuleEnabled("buffs", value) end
     )
     enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
     NS.buffEnableCB = enableCB
