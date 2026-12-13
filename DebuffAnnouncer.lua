@@ -326,7 +326,7 @@ local function CreateOptionsPanel(db)
     local message = NS.CreateOptionsCard(
         content,
         "THRESHOLD & MESSAGE",
-        "Filter very short debuffs and customize the announcement text.",
+        "Filter very short debuffs, set a delay after group roster changes, and customize the announcement text.",
         422,
         190
     )
@@ -426,8 +426,13 @@ function NS.InitDebuffs()
             end
 
             groupJoinPending = true
-            local delay = math.max(0, tonumber(db.groupJoinDelay) or defaults.groupJoinDelay)
-            C_Timer.After(delay, function()
+            local delay = tonumber(db.groupJoinDelay)
+            if not delay then
+                delay = defaults.groupJoinDelay
+            end
+            delay = math.max(0, math.min(30, delay))
+
+            local function FinishGroupJoinDelay()
                 if generation ~= groupJoinTimerGeneration then
                     return
                 end
@@ -435,14 +440,15 @@ function NS.InitDebuffs()
                 groupJoinPending = false
                 -- The player may have left before this callback ran, even if a
                 -- roster event was delayed or missed.
-                if not IsPlayerInGroup() then
-                    baselinePending = true
-                    ScanDebuffs(db, false)
-                    return
-                end
-
+                baselinePending = true
                 ScanDebuffs(db, false)
-            end)
+            end
+
+            if delay == 0 then
+                FinishGroupJoinDelay()
+            else
+                C_Timer.After(delay, FinishGroupJoinDelay)
+            end
             return
         end
 
