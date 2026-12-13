@@ -30,6 +30,7 @@ local function newIntegratedEnv(overrides)
             enabled = overrides.debuffEnabled ~= false,
             cooldown = overrides.debuffCooldown or 5,
             minDuration = 0,
+            groupJoinDelay = overrides.groupJoinDelay == nil and 0 or overrides.groupJoinDelay,
             channel = "PARTY",
             template = "Debuff: {spell} [{type}]"
         },
