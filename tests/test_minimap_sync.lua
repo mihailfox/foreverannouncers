@@ -102,7 +102,7 @@ function TestMinimapSync.test_enabling_social_thanks_from_quick_menu_establishes
     local casterGUID = "Player-0-0099"
     local savedVariables = {
         debuffs = { enabled = true },
-        buffs = { enabled = true },
+        buffs = { enabled = false },
         loc = { enabled = true },
         socialThanks = { enabled = false },
         minimap = { hide = false, angle = 220 }
