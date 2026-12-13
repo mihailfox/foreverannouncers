@@ -118,7 +118,7 @@ local function CreateOptionsPanel(db)
         general,
         "Enable Loss of Control Announcements",
         db.enabled,
-        function(value) db.enabled = value end
+        function(value) NS.SetModuleEnabled("loc", value) end
     )
     enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
     NS.locEnableCB = enableCB
