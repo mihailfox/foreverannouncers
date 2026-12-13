@@ -11,5 +11,6 @@ require("test_loc_processing")
 require("test_module_integration")
 require("test_phase5_diagnostics")
 require("test_social_thanks")
+require("test_minimap_sync")
 
 os.exit(require("luaunit").LuaUnit.run())
