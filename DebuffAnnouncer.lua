@@ -6,6 +6,7 @@ local defaults = {
     enabled = true,
     cooldown = 5,
     minDuration = 0.0,
+    groupJoinDelay = 5.0,
     channel = "AUTO",
     template = DEFAULT_TEMPLATE,
     types = {
@@ -22,7 +23,22 @@ local lastAnnounced = {}
 local pendingSequence = 0
 local pendingTimerGeneration = 0
 local pendingTimerDue
+local groupJoinPending = false
+local groupJoinTimerGeneration = 0
+local baselinePending = false
 local DISPEL_TYPE_ORDER = { "Magic", "Curse", "Poison", "Disease" }
+
+local function CancelPendingDebuffs()
+    pendingDebuffs = {}
+    pendingTimerGeneration = pendingTimerGeneration + 1
+    pendingTimerDue = nil
+end
+
+local function IsPlayerInGroup()
+    return IsInRaid()
+        or IsInGroup(LE_PARTY_CATEGORY_HOME)
+        or IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
+end
 
 local function FormatDebuffMessage(template, spellName, dType, duration)
     local durText = (duration and duration > 0) and string.format("%.1fs", duration) or "0.0s"
@@ -162,21 +178,28 @@ ProcessPendingDebuffs = function(db)
     SchedulePendingFlush(db)
 end
 
-local function ScanDebuffs(db)
+local function ScanDebuffs(db, allowNotifications)
     if not db.enabled then
         activeDebuffs = {}
-        pendingDebuffs = {}
-        pendingTimerGeneration = pendingTimerGeneration + 1
-        pendingTimerDue = nil
-        return
+        CancelPendingDebuffs()
+        baselinePending = true
+        return false
+    end
+
+    -- A group roster transition intentionally pauses all scans. The timer
+    -- performs one non-notifying scan after the configured delay to establish
+    -- the new group's baseline.
+    if groupJoinPending then
+        return false
     end
 
     -- AuraUtil.ForEachAura calls GetAuraSlots, which raises an error while
-    -- aura data is secret. Preserve state until the client allows a safe scan.
+    -- aura data is secret. Preserve the baseline request until a safe scan.
     if NS.AreAurasRestricted() then
-        return
+        return false
     end
 
+    local establishBaseline = allowNotifications == false or baselinePending
     local now = GetTime()
     local current = {}
 
@@ -201,7 +224,7 @@ local function ScanDebuffs(db)
 
         current[key] = true
 
-        if not activeDebuffs[key] and not pendingDebuffs[key]
+        if not establishBaseline and not activeDebuffs[key] and not pendingDebuffs[key]
             and not NS.WasSpellRecentlyAnnounced(spellID, spellName, 3.0) then
             pendingSequence = pendingSequence + 1
             pendingDebuffs[key] = {
@@ -223,7 +246,15 @@ local function ScanDebuffs(db)
     end
 
     activeDebuffs = current
+
+    if establishBaseline then
+        baselinePending = false
+        CancelPendingDebuffs()
+        return true
+    end
+
     ProcessPendingDebuffs(db)
+    return true
 end
 
 local function CreateOptionsPanel(db)
@@ -311,6 +342,17 @@ local function CreateOptionsPanel(db)
     )
     slider:SetPoint("TOPLEFT", message, "TOPLEFT", 22, -68)
 
+    local groupDelaySlider = NS.CreateSlider(
+        message,
+        "Group Join Delay",
+        0.0,
+        30.0,
+        0.5,
+        db.groupJoinDelay,
+        function(value) db.groupJoinDelay = value end
+    )
+    groupDelaySlider:SetPoint("TOPLEFT", message, "TOP", 12, -68)
+
     local tplLabel, tplBox, tplHint = NS.CreateTemplateBox(
         message,
         "Message Template:",
@@ -338,6 +380,9 @@ function NS.InitDebuffs()
     if db.minDuration == nil then
         db.minDuration = defaults.minDuration
     end
+    if db.groupJoinDelay == nil then
+        db.groupJoinDelay = defaults.groupJoinDelay
+    end
     db.channel = db.channel or defaults.channel
     if db.template == nil then
         db.template = defaults.template
@@ -364,8 +409,59 @@ function NS.InitDebuffs()
             return
         end
 
+        if event == "GROUP_ROSTER_UPDATE" then
+            groupJoinTimerGeneration = groupJoinTimerGeneration + 1
+            local generation = groupJoinTimerGeneration
+
+            -- Any roster change invalidates queued alerts. When the player is
+            -- grouped, restart the delay so a succession of joins/leaves cannot
+            -- release stale notifications from an earlier roster.
+            CancelPendingDebuffs()
+            baselinePending = true
+
+            if not IsPlayerInGroup() then
+                groupJoinPending = false
+                ScanDebuffs(db, false)
+                return
+            end
+
+            groupJoinPending = true
+            local delay = math.max(0, tonumber(db.groupJoinDelay) or defaults.groupJoinDelay)
+            C_Timer.After(delay, function()
+                if generation ~= groupJoinTimerGeneration then
+                    return
+                end
+
+                groupJoinPending = false
+                -- The player may have left before this callback ran, even if a
+                -- roster event was delayed or missed.
+                if not IsPlayerInGroup() then
+                    baselinePending = true
+                    ScanDebuffs(db, false)
+                    return
+                end
+
+                ScanDebuffs(db, false)
+            end)
+            return
+        end
+
+        if event == "PLAYER_ENTERING_WORLD" then
+            groupJoinTimerGeneration = groupJoinTimerGeneration + 1
+            groupJoinPending = false
+            baselinePending = true
+            CancelPendingDebuffs()
+            ScanDebuffs(db, false)
+            return
+        end
+
         ScanDebuffs(db)
     end)
+
+    -- Establish an initial baseline so debuffs already present when the addon
+    -- initializes are not mistaken for newly applied effects.
+    baselinePending = true
+    ScanDebuffs(db, false)
 
     SLASH_FOREVERDEBUFF1 = "/fda"
     SlashCmdList["FOREVERDEBUFF"] = function()
