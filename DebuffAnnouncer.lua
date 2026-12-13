@@ -249,7 +249,7 @@ local function CreateOptionsPanel(db)
         general,
         "Enable Debuff Announcements",
         db.enabled,
-        function(value) db.enabled = value end
+        function(value) NS.SetModuleEnabled("debuffs", value) end
     )
     enableCB:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -65)
     NS.debuffEnableCB = enableCB
